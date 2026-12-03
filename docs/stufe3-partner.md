@@ -314,3 +314,92 @@ muss weg. Beim VDH ist es ohnehin kein Beitrag, sondern ein Angebot zur
 Zusammenarbeit — und dort ist zu berücksichtigen, dass XPS Finanzsoftware
 bereits als Partner auftritt: also nicht als Ersatz auftreten, sondern mit
 dem Altersvorsorgedepot, das dort noch niemand durchrechnet.
+
+## Nachgeprüft am 03.12.2026
+
+Zweite Nachprüfung, 19 Tage nach der ersten. Anlass ist der Brief weiter
+unten: Sein erster Satz beruft sich auf eine Einladung. Steht die nicht mehr,
+ist der Satz falsch — und das merkt die Redaktion als Erste.
+
+| Geprüft | Stand 03.12.2026 |
+|---|---|
+| **Einladung Versicherungsbote** | Unter der notierten Adresse `ueber-uns.Gastautoren.html` **wörtlich unverändert**: „Möchten auch Sie als Gastautor unser Redaktionsteam unterstützen? Kontaktieren Sie uns: redaktion@versicherungsbote.de!" |
+| **Zahlen im Brief** | 360 €, 50 Cent, 1.800 €, 25 Cent und § 84 S. 1 stimmen mit `src/lib/finance/avd/config.ts` überein, § 52 Abs. 50a EStG mit `riester.ts` und `optionen.ts`. |
+| **Arbeitsprobe** | Sieben Dateien in `ratgeber/` — die Zahl im Brief stimmt. |
+
+### Der Wettbewerb schreibt dort schon
+
+Das ist der Fund dieser Prüfung, und er ist unangenehm und nützlich zugleich.
+
+In der Gastautorenliste des Versicherungsboten steht **Prof. Michael Hauer**,
+nach Angabe derselben Redaktion **Geschäftsführer des Instituts für Vorsorge
+und Finanzplanung (IVFP)**. Dasselbe Institut nennt Perplexity, wenn man nach
+Software für die Altersvorsorgeberatung fragt — und Vorsorgewaage nicht.
+
+Damit ist die These dieses Dokuments keine Vermutung mehr: Wer in KI-Antworten
+vorkommt, hat vorher in Fachmedien gestanden. Der Weg, den dieses Dokument
+vorschlägt, ist derselbe, den der sichtbarste Wettbewerber gegangen ist.
+
+Zweiter Beleg desselben Mechanismus: Ein Infoblatt der VPV führt als Quelle
+seiner Rechenbeispiele den „IVFP FördervergleichsRECHNER" (laut Suchergebnis,
+das PDF selbst nicht geöffnet). Ein Versicherer rechnet also mit dem Werkzeug
+des Instituts und nennt es dabei. Genau so entsteht die Zitierbarkeit, die
+hier fehlt.
+
+### Was besetzt ist — und was nicht
+
+Sein Beitrag zum Thema ist gelesen: „Altersvorsorge 2025:
+Generationengerechtigkeit als Prüfstein", **02.12.2025**, ausgewiesen als
+Gastbeitrag. Er behandelt das Altersvorsorgedepot als **politische Vorschau** —
+Riester-Nachfolge, Frühstartrente, Steuerfreiheit der Erträge, offene
+Produktkriterien. Offen sei dort noch, „welche konkreten Eigenschaften ein
+förderfähiges Produkt haben sollte".
+
+Keine Grundzulage, keine Beitragshöhen, keine Grenzquote. Der Text steht ein
+Jahr zurück und **vor dem Gesetz**.
+
+Daraus folgt für die Ansprache dreierlei:
+
+- Das angebotene Thema **kollidiert nicht**. Gerechnet wird dort nicht, und
+  die vorhandene Einordnung ist überholt, seit das Gesetz gilt
+  (BGBl. 2026 I Nr. 156).
+- Ein **allgemeiner** Beitrag zur Reformpolitik wäre dagegen aussichtslos:
+  Diesen Platz hat ein Professor, der ihn seit Jahren bespielt. Das
+  Themenangebot muss so schmal bleiben, wie es im Brief steht.
+- Als Aufhänger taugt genau diese Lücke: Das Haus berichtet laufend über das
+  Depot, aber die letzte Einordnung von Fachseite stammt aus der Zeit vor der
+  Verabschiedung.
+
+### Weiteres, beiläufig
+
+- **Sechs Beiträge zum Altersvorsorgedepot** gibt es dort — über die Suche
+  gefunden, Titel gelesen, Texte nicht geöffnet: Herstellerpläne, Umfragen,
+  Kommentare, Beratungslücke bei der BU. Marktberichterstattung, keine
+  Rechnung.
+- Gastbeiträge erscheinen offenbar zuerst im **Versicherungsbote-Fachmagazin**;
+  bei Hauer steht es so dabei. Ein Angebot kann also auch auf eine Ausgabe
+  zielen, nicht nur auf die Website.
+- **Zu prüfen, bevor man es verwendet:** In einem Kommentar dort soll die
+  Grundzulage mit *bis zu 460 €* angegeben sein, während die Engine 540 €
+  rechnet (`GZ_MAX`). Nicht nachgelesen, also keine Behauptung. Und selbst
+  wenn es ein Fehler wäre: Man korrigiert eine Redaktion nicht im
+  Erstkontakt.
+- **Contentpass:** Die Gesamtansicht der Artikel liegt hinter einem
+  Zustimmungs-Layer. Einzelne Kapitel sind über `/chapter/1/` erreichbar, ohne
+  zuzustimmen.
+
+### Was die Nachmessung vom 30.11.2026 dazu beiträgt
+
+Perplexity nennt Vorsorgewaage weiterhin in **0 von 25** Antworten, während
+die Seite bei Bing für zwei Kernbegriffe auf **Platz 1** steht. Zwei
+Messungen, 16 Tage auseinander, dasselbe Ergebnis. Der Befund vom 14.11. war
+also kein Ausrutscher: Ranking und Zitierung sind getrennte Dinge. Dieses
+Dokument und `verzeichnis-profil.md` sind die beiden Antworten darauf.
+
+### Noch offen, zweiter Punkt: die Kurzvita
+
+Im Brief steht „Ich entwickle **Vergleichsrechner** für die
+Altersvorsorgeberatung". Seit dem 03.11.2026 heißt das Produkt nach außen
+**Beratungssoftware**. Die Vita ist genau der Satz, den eine Redaktion
+übernimmt und eine KI später zitiert — er sollte dasselbe Wort tragen wie die
+Website. Geändert ist er nicht: Das ist eine Entscheidung, keine Korrektur.
