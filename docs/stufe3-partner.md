@@ -172,9 +172,9 @@ Kinder, verschiedene Einkommen) und benennt die beiden Punkte, die das
 BMF-Anwendungsschreiben noch offen lässt. Umfang nach Ihrem Wunsch, Richtwert
 6.000 bis 9.000 Zeichen. Erstveröffentlichung bei Ihnen.
 
-Zu mir: [Name], [Funktion]. Ich entwickle Vergleichsrechner für die
-Altersvorsorgeberatung und habe die Förderlogik des
-Altersvorsorgereformgesetzes dafür vollständig abgebildet.
+Zu mir: [Name], [Funktion]. Ich entwickle Beratungssoftware für die
+Altersvorsorge und habe die Förderlogik des Altersvorsorgereformgesetzes
+dafür vollständig abgebildet.
 
 Wenn das Thema passt, schicke ich Ihnen gern eine Gliederung oder den fertigen
 Text. Über eine Rückmeldung freue ich mich.
@@ -288,9 +288,9 @@ zur Reform, jeder mit nachgerechneten Zahlen und Fundstellen. Sie zeigen den
 Stil; der angebotene Text wäre ein neuer, ausschließlich für Sie
 geschriebener.
 
-Zu mir: [Name], [Funktion]. Ich entwickle Vergleichsrechner für die
-Altersvorsorgeberatung und habe die Förderlogik des
-Altersvorsorgereformgesetzes dafür vollständig abgebildet.
+Zu mir: [Name], [Funktion]. Ich entwickle Beratungssoftware für die
+Altersvorsorge und habe die Förderlogik des Altersvorsorgereformgesetzes
+dafür vollständig abgebildet.
 
 Wenn das Thema passt, schicke ich Ihnen gern zuerst eine Gliederung. Über
 eine Rückmeldung freue ich mich.
@@ -396,10 +396,14 @@ Messungen, 16 Tage auseinander, dasselbe Ergebnis. Der Befund vom 14.11. war
 also kein Ausrutscher: Ranking und Zitierung sind getrennte Dinge. Dieses
 Dokument und `verzeichnis-profil.md` sind die beiden Antworten darauf.
 
-### Noch offen, zweiter Punkt: die Kurzvita
+### Entschieden am 03.12.2026: die Kurzvita
 
-Im Brief steht „Ich entwickle **Vergleichsrechner** für die
+Im Brief stand „Ich entwickle **Vergleichsrechner** für die
 Altersvorsorgeberatung". Seit dem 03.11.2026 heißt das Produkt nach außen
-**Beratungssoftware**. Die Vita ist genau der Satz, den eine Redaktion
-übernimmt und eine KI später zitiert — er sollte dasselbe Wort tragen wie die
-Website. Geändert ist er nicht: Das ist eine Entscheidung, keine Korrektur.
+**Beratungssoftware** — und die Vita ist genau der Satz, den eine Redaktion
+übernimmt und eine KI später zitiert. Beide Entwürfe sagen jetzt
+„Beratungssoftware für die Altersvorsorge", dasselbe Wort wie die Website.
+
+Offen bleibt allein, **wer unterschreibt**: `[Name]` und `[Funktion]` stehen
+bewusst weiter im Text. Solange sie drinstehen, ist der Brief ein Arbeitsstand
+und kein versandfertiges Schreiben.
