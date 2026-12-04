@@ -500,6 +500,17 @@ export default function Pricing() {
           <p className="text-sm text-slate-500">
             Kündigung jederzeit möglich. Bezahlung über Stripe – sicher und verschlüsselt.
           </p>
+          {/* Plain <a>, kein <Link>: Die Seite entsteht beim Bauen aus
+              seiten/*.md und ist keine Route des SPA-Routers. */}
+          <p className="text-sm text-slate-500 mt-2">
+            <a
+              href="/was-kostet-beratungssoftware"
+              className="text-blue-600 hover:underline"
+            >
+              Was im Preis steckt und was nicht
+            </a>{" "}
+            – ausführlich erklärt.
+          </p>
         </div>
       </div>
 

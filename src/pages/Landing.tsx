@@ -412,7 +412,19 @@ export default function Landing() {
           <div className="text-center mb-14">
             <p className="text-xs font-bold text-brand-cyan uppercase tracking-widest mb-3">Preise</p>
             <h2 className="text-3xl font-bold text-slate-900 mb-3">Transparente Preise</h2>
-            <p className="text-sm text-slate-500">Keine versteckten Kosten. Jederzeit kündbar.</p>
+            <p className="text-sm text-slate-500">
+              Keine versteckten Kosten. Jederzeit kündbar.{" "}
+              {/* Plain <a>, kein <Link>: statisch erzeugte Seite, keine Route.
+                  Derselbe Satz steht in vorabInhalt.ts – die Regel dort
+                  verlangt, dass der Vorab-Inhalt die Seite spiegelt. */}
+              <a
+                href="/was-kostet-beratungssoftware"
+                className="text-blue-600 hover:underline"
+              >
+                Was im Preis steckt
+              </a>
+              .
+            </p>
           </div>
           {/* Zwei gleichwertige Kacheln: Das Jahresabo stand vorher nur als
               Kleingedrucktes unter dem Monatspreis und war so kaum zu sehen. */}
