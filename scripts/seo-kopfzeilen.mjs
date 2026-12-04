@@ -70,8 +70,20 @@ function kopfzeilen(datei) {
       .replace(/&gt;/g, ">")
       .replace(/&amp;/g, "&");
 
+  const koerper = ersterTreffer(html, /<body[\s\S]*?>([\s\S]*)<\/body>/);
+
   return {
     adresse: "/" + relative(ordner, dirname(datei)).split(sep).join("/"),
+    // Seiten hinter der Anmeldung tragen `noindex` (siehe `kopfSperren` in
+    // src/utils/seitenkoepfe.ts). Ohne diese Unterscheidung sieht die Liste
+    // nach 39 doppelten Titles aus — und genau darauf bin ich am 04.12.2026
+    // hereingefallen. Eine Seite mit `noindex` kann keine Dublette im Index
+    // sein; sie trägt den Rumpf der Startseite und darf das auch.
+    gesperrt: /<meta name="robots" content="[^"]*noindex/.test(html),
+    h1: (koerper.match(/<h1[\s>]/g) ?? []).length,
+    bilderOhneAlt: [...koerper.matchAll(/<img\b[^>]*>/g)].filter(
+      (treffer) => !/\salt=/.test(treffer[0]),
+    ).length,
     titel: entschaerft(ersterTreffer(html, /<title>([\s\S]*?)<\/title>/)),
     beschreibung: entschaerft(
       ersterTreffer(html, /<meta name="description" content="([^"]*)"/),
@@ -92,7 +104,11 @@ function kopfzeilen(datei) {
 }
 
 const alle = seiten(ordner).map(kopfzeilen).sort((a, b) => a.adresse.localeCompare(b.adresse));
-const auffaellig = alle.filter(
+
+/** Nur diese Seiten können überhaupt in einer Trefferliste erscheinen. */
+const offen = alle.filter((s) => !s.gesperrt);
+
+const auffaellig = offen.filter(
   (s) =>
     s.titel.length > GRENZE.titel ||
     s.beschreibung.length > GRENZE.beschreibung ||
@@ -100,13 +116,19 @@ const auffaellig = alle.filter(
     !s.beschreibung ||
     !s.canonical ||
     !s.vorschaubild ||
+    s.h1 !== 1 ||
+    s.bilderOhneAlt > 0 ||
     s.daten.includes("UNLESBAR"),
 );
 
-const zeilen = nurLange ? auffaellig : alle;
+const zeilen = nurLange ? auffaellig : offen;
 const marke = (laenge, grenze) => (laenge > grenze ? "!" : laenge ? " " : "?");
 
-console.log(`\n${zeilen.length} von ${alle.length} Seiten aus ${relative(wurzel, ordner)}\n`);
+console.log(
+  `\n${zeilen.length} von ${offen.length} indexierbaren Seiten aus ` +
+    `${relative(wurzel, ordner)} (${alle.length - offen.length} mit noindex ` +
+    `übergangen)\n`,
+);
 console.log("Adresse".padEnd(52) + "Titel  Desc  Bild  Strukturierte Daten");
 console.log("-".repeat(100));
 for (const s of zeilen) {
@@ -124,10 +146,37 @@ console.log(
     `vermutlich gekürzt\n? = fehlt ganz\n`,
 );
 
-for (const s of alle) {
+for (const s of offen) {
   if (!s.canonical) console.log(`Ohne Canonical: ${s.adresse}`);
   if (s.daten.includes("UNLESBAR")) console.log(`Kaputtes JSON-LD: ${s.adresse}`);
+  if (s.h1 !== 1) console.log(`${s.h1} H1 statt einer: ${s.adresse}`);
+  if (s.bilderOhneAlt) console.log(`${s.bilderOhneAlt} Bild(er) ohne alt: ${s.adresse}`);
 }
+
+/**
+ * Dubletten — nur unter den indexierbaren Seiten.
+ *
+ * Zwei Adressen mit demselben Title konkurrieren in der Trefferliste
+ * gegeneinander, und die Suchmaschine wählt. Genau das war am 04.12.2026 die
+ * Lage bei der Preisseite: Sie war indexiert, aber nichts verlinkte sie, und
+ * zwei andere eigene Seiten beantworteten dieselbe Frage.
+ */
+function dubletten(feld, bezeichnung) {
+  const nach = new Map();
+  for (const s of offen) {
+    if (!s[feld]) continue;
+    nach.set(s[feld], [...(nach.get(s[feld]) ?? []), s.adresse]);
+  }
+  for (const [wert, adressen] of nach) {
+    if (adressen.length < 2) continue;
+    console.log(`Doppelte ${bezeichnung} auf ${adressen.join(", ")}: "${wert.slice(0, 70)}"`);
+  }
+}
+
+dubletten("titel", "Title");
+dubletten("beschreibung", "Description");
+
+if (!auffaellig.length) console.log("Heute alles sauber.");
 
 // Kein Abbruch mit Fehlercode: Das Skript misst, es urteilt nicht. Eine
 // Schwelle, die den Bau anhält, gehört in einen Test — und dort nur, wenn die

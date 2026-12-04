@@ -13,6 +13,7 @@ npm run test:watch # Vitest in watch mode
 npm run typecheck:api  # TypeScript check for the Vercel functions in api/
 npm run test:e2e   # Playwright smoke tests (public pages, uses installed Chrome)
 npm run preview    # Preview production build locally
+npm run seo:kopfzeilen  # Title/Description/H1/alt/Dubletten im gebauten dist/ (braucht vorher `npm run build`; `--nur-lange` zeigt nur Mängel)
 ```
 
 CI (`.github/workflows/ci.yml`) runs lint + unit tests + `npm run typecheck:api` (Vercel functions, `tsconfig.api.json`) + build + Playwright smoke tests (`npm run test:e2e`, folder `e2e/`, runs against `npm run preview`, no login required) on pushes to main and PRs.
