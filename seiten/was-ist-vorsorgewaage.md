@@ -169,4 +169,6 @@ Grundlage ein Rat gegeben wurde. Ausführlich steht das im
 59 € im Monat oder 590 € im Jahr. Endpreis · keine Umsatzsteuer
 (Kleinunternehmer, § 19 UStG). Kostenlos starten geht dauerhaft, mit drei
 Berechnungen pro Monat und ohne PDF-Export. Die Aufteilung im Einzelnen steht
-auf der [Preisseite](/pricing).
+auf der [Preisseite](/pricing); was im Preis steckt, was kostenlos geht und
+woran sich der Preis solcher Software bemisst, steht unter
+[Was kostet eine Beratungssoftware?](/was-kostet-beratungssoftware).

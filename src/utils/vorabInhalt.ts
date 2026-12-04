@@ -91,6 +91,12 @@ function preisliste(): string {
       "mit 30 Tagen kostenlosem Testzeitraum.</li>",
     "</ul>",
     `<p>${sicher(KLEINUNTERNEHMER_HINWEIS)}.</p>`,
+    // Spiegelt den Verweis, der sichtbar auf beiden Seiten steht, die diesen
+    // Block verwenden: Landingpage („Transparente Preise") und /pricing.
+    // Ohne ihn dort wäre dieser Satz ein Text, den ein Besucher nicht sieht –
+    // genau das, was die Regel oben verbietet.
+    '<p><a href="/was-kostet-beratungssoftware">Was im Preis steckt</a>' +
+      " und was nicht.</p>",
   ].join("\n");
 }
 

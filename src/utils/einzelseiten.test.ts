@@ -28,6 +28,34 @@ const SEITEN = Object.entries(ROH).map(([pfad, text]) => ({
   text,
 }));
 
+/**
+ * Alles, worin ein interner Verweis stehen kann: die Texte, die Navigation
+ * und der Vorab-Inhalt. Für den Verwaisungs-Test weiter unten.
+ */
+const QUELLEN = {
+  ...ROH,
+  ...(import.meta.glob("../../ratgeber/*.md", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>),
+  ...(import.meta.glob("../pages/*.tsx", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>),
+  ...(import.meta.glob("../components/*.tsx", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>),
+  ...(import.meta.glob("./vorabInhalt.ts", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>),
+};
+
 describe("Einzelseiten", () => {
   it("es gibt mindestens eine", () => {
     expect(SEITEN.length).toBeGreaterThan(0);
@@ -163,6 +191,33 @@ describe("Einzelseiten", () => {
       "Nicht für Endkunden",
     ]) {
       expect(text, `Die Grenze "${grenze}" fehlt`).toContain(grenze);
+    }
+  });
+
+  it("keine Seite ist verwaist", () => {
+    // Der Anlass, 04.12.2026: `/was-kostet-beratungssoftware` stand in der
+    // Sitemap, war bei Bing indexiert — und kein einziger Link auf der
+    // gesamten Website zeigte darauf. Erreichbar nur für einen Crawler, der
+    // die Sitemap liest. Gesucht wurde die Seite deshalb nicht ausgespielt;
+    // stattdessen erschienen Startseite und Überblick, die verlinkt sind.
+    //
+    // Dass das wochenlang niemandem auffiel, ist der eigentliche Mangel: Eine
+    // neue Seite kommt in die Sitemap, weil ein Test das verlangt — aber
+    // niemand verlangte, dass auch ein Weg zu ihr führt.
+    //
+    // Gezählt werden nur echte Verweise: `href="/slug"`, `](/slug)` oder
+    // `"/slug"` im Quellcode. Ein Kommentar, der den Pfad nur erwähnt, ist
+    // kein Weg dorthin.
+    const slugs = SEITEN.map((s) => s.datei.replace(/\.md$/, ""));
+    for (const slug of slugs) {
+      const verweise = Object.entries(QUELLEN).filter(([pfad, text]) => {
+        if (pfad.endsWith(`/seiten/${slug}.md`)) return false; // sich selbst nicht
+        return new RegExp(`(?:href="|\\]\\(|")/${slug}(?:"|\\)|/)`).test(text);
+      });
+      expect(
+        verweise.length,
+        `/${slug} wird von nichts verlinkt — nur über die Sitemap erreichbar`,
+      ).toBeGreaterThan(0);
     }
   });
 });
