@@ -232,6 +232,68 @@ test.describe("Öffentliche Seiten", () => {
     await page.goto("/");
     await expect(page.getByText(/ist besser/i)).toHaveCount(0);
   });
+
+  /*
+   * Genau eine sichtbare H1 – geprueft am gerenderten Baum.
+   *
+   * Warum nicht im dist-Skript: Bei diesen Adressen enthaelt die
+   * ausgelieferte Datei nur Kopf und `<noscript>`-Block. Ein Zaehler ueber
+   * das HTML misst dort den Vorabtext, nicht die Seite. Genau so meldete
+   * `scripts/seo-kopfzeilen.mjs` am 04.12.2026 fuer diese acht Adressen
+   * „genau eine H1" – gezaehlt hatte es die H1 im `<noscript>`. Dass die
+   * Seiten gerendert wirklich eine zeigen, war damit nicht gemessen; die
+   * Zahl stimmte zufaellig. Bings Pruefbericht las dieselben Dateien und
+   * meldete „H1 tag missing". Diese Pruefung ist die Haelfte, die das
+   * Skript strukturell nicht sehen kann.
+   *
+   * Die Liste hier gehoert zur Zeile „H1 nur im Vorabtext", die das Skript
+   * ausgibt. Kommt eine React-Adresse dazu, erscheint sie dort – und muss
+   * hierher, sonst prueft ihren sichtbaren Inhalt niemand.
+   *
+   * Nur die React-Adressen. Die Seiten aus `seiten/` und `ratgeber/` tragen
+   * ihre H1 im ausgelieferten HTML; fuer sie misst das Skript sie wirklich,
+   * und ein zweiter Durchlauf im Browser kostet Zeit ohne neue Erkenntnis.
+   *
+   * `/login` fehlt mit Absicht: Die Seite hat gar keine Ueberschrift, weder
+   * roh noch gerendert. Sie traegt `noindex, nofollow` und steht nicht in
+   * der Sitemap, kann also nicht in den Index – ob sie eine bekommt, ist
+   * eine Gestaltungsfrage und offen. Dieser Test wuerde sie sonst
+   * vorwegnehmen.
+   */
+  for (const pfad of [
+    "/",
+    "/pricing",
+    "/beispiel",
+    "/impressum",
+    "/datenschutz",
+    "/agb",
+    "/compliance",
+    "/legal/avv",
+  ]) {
+    test(`${pfad} zeigt gerendert genau eine H1`, async ({ page }) => {
+      await page.goto(pfad);
+      const h1 = page.locator("h1");
+      await expect(h1, `${pfad} hat keine oder mehrere H1`).toHaveCount(1);
+      await expect(h1).toBeVisible();
+      // Nachgemessen, welche Zusicherung was faengt: Eine H1, die nur
+      // Leerraum enthaelt, hat keine Hoehe und scheitert schon an
+      // `toBeVisible()`. Diese Zeile deckt den Fall darunter ab – eine
+      // sichtbare, aber viel zu kurze Ueberschrift, wie sie entsteht, wenn
+      // der Text aus einer Variablen kommt und die leer bleibt.
+      expect((await h1.innerText()).trim().length, `${pfad} hat eine leere H1`)
+        .toBeGreaterThan(2);
+
+      // Dieselbe Luecke wie bei der H1: Das dist-Skript zaehlt `<img>` im
+      // Rumpf, und bei diesen Adressen steht dort fast nichts. Die Bilder
+      // entstehen erst hier. Diese Zeile steht bewusst NACH `toBeVisible()`
+      // – auf einer noch leeren Seite waere „null Bilder ohne alt" wahr,
+      // ohne etwas geprueft zu haben.
+      await expect(
+        page.locator("img:not([alt])"),
+        `${pfad} zeigt Bilder ohne alt`,
+      ).toHaveCount(0);
+    });
+  }
 });
 
 test.describe("Agentisches Browsen", () => {

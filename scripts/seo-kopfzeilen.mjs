@@ -71,6 +71,13 @@ function kopfzeilen(datei) {
       .replace(/&amp;/g, "&");
 
   const koerper = ersterTreffer(html, /<body[\s\S]*?>([\s\S]*)<\/body>/);
+  // Der Vorabtext aus `vorabInhalt.ts` steht im `<body>` – also zaehlt eine
+  // schlichte Suche im Rumpf seine `<h1>` mit. Genau das hat dieses Skript am
+  // 04.12.2026 getan: Fuer die acht indexierbaren React-Adressen meldete es
+  // „genau eine H1", obwohl im Rohtext keine Ueberschrift steht. Bings
+  // Pruefbericht fuehrte sieben davon als „H1 tag missing" – dazu `/login`,
+  // das hier als `noindex` uebergangen wird, und ohne `/legal/avv`.
+  const ohneVorab = koerper.replace(/<noscript>[\s\S]*?<\/noscript>/g, "");
 
   return {
     adresse: "/" + relative(ordner, dirname(datei)).split(sep).join("/"),
@@ -80,7 +87,13 @@ function kopfzeilen(datei) {
     // hereingefallen. Eine Seite mit `noindex` kann keine Dublette im Index
     // sein; sie trägt den Rumpf der Startseite und darf das auch.
     gesperrt: /<meta name="robots" content="[^"]*noindex/.test(html),
-    h1: (koerper.match(/<h1[\s>]/g) ?? []).length,
+    h1: (ohneVorab.match(/<h1[\s>]/g) ?? []).length,
+    h1Vorab:
+      (koerper.match(/<h1[\s>]/g) ?? []).length -
+      (ohneVorab.match(/<h1[\s>]/g) ?? []).length,
+    // Bewusst am ganzen Rumpf: Ein Bild ohne `alt` ist auch im Vorabtext
+    // eines. Was dieser Zaehler fuer die React-Adressen NICHT leistet, steht
+    // unten bei „Was hier nicht messbar ist".
     bilderOhneAlt: [...koerper.matchAll(/<img\b[^>]*>/g)].filter(
       (treffer) => !/\salt=/.test(treffer[0]),
     ).length,
@@ -116,7 +129,13 @@ const auffaellig = offen.filter(
     !s.beschreibung ||
     !s.canonical ||
     !s.vorschaubild ||
-    s.h1 !== 1 ||
+    // Ein Mangel ist: gar keine H1, oder mehr als eine ausserhalb des
+    // Vorabtexts. „Genau eine, aber nur im `<noscript>`" ist keiner – das
+    // ist die bekannte Eigenschaft jeder React-Adresse und steht weiter
+    // unten als eigene Zeile. Stuende es hier, meldete das Skript bei jedem
+    // Lauf dieselben acht Adressen und „Heute alles sauber." erschiene nie.
+    s.h1 > 1 ||
+    (!s.h1 && !s.h1Vorab) ||
     s.bilderOhneAlt > 0 ||
     s.daten.includes("UNLESBAR"),
 );
@@ -149,8 +168,28 @@ console.log(
 for (const s of offen) {
   if (!s.canonical) console.log(`Ohne Canonical: ${s.adresse}`);
   if (s.daten.includes("UNLESBAR")) console.log(`Kaputtes JSON-LD: ${s.adresse}`);
-  if (s.h1 !== 1) console.log(`${s.h1} H1 statt einer: ${s.adresse}`);
+  if (s.h1 > 1) console.log(`${s.h1} H1 statt einer: ${s.adresse}`);
+  if (!s.h1 && !s.h1Vorab) console.log(`Keine H1, auch nicht im Vorabtext: ${s.adresse}`);
   if (s.bilderOhneAlt) console.log(`${s.bilderOhneAlt} Bild(er) ohne alt: ${s.adresse}`);
+}
+
+/**
+ * Was hier nicht messbar ist.
+ *
+ * Bei den React-Adressen enthaelt die ausgelieferte Datei nur den Kopf und
+ * den `<noscript>`-Block; der sichtbare Inhalt entsteht erst beim Rendern.
+ * Fuer sie sagt dieses Skript also nichts darueber, ob die Seite eine
+ * Ueberschrift zeigt oder ob ihre Bilder ein `alt` tragen – es kann es nicht
+ * wissen. Wer das pruefen will, braucht einen Browser: Der Abschnitt
+ * „zeigt gerendert genau eine H1" in e2e/oeffentliche-seiten.spec.ts geht
+ * diese Adressen durch und misst beides am gerenderten Baum.
+ */
+const nurVorab = offen.filter((s) => !s.h1 && s.h1Vorab);
+if (nurVorab.length) {
+  console.log(
+    `\nH1 nur im Vorabtext (React-Adressen, im Rohtext ohne Ueberschrift): ` +
+      nurVorab.map((s) => s.adresse).join(", "),
+  );
 }
 
 /**
