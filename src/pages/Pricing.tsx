@@ -363,6 +363,9 @@ export default function Pricing() {
               Die Namen kommen aus `RECHNER`, damit die Zeile bei der nächsten
               Umbenennung nicht hinterherhinkt.
             */}
+            {/* Nicht fuer Abonnenten: Fuer sie fuehren dieselben Adressen in
+                den echten Rechner, nicht in eine Beispielrechnung. */}
+            {!isPaid && (
             <p className="text-xs text-slate-400 leading-relaxed">
               Vorher ansehen, ohne Abo:{" "}
               {RECHNER.filter((r) => r.pfad).map((r, i, alle) => (
@@ -373,8 +376,9 @@ export default function Pricing() {
                   {i < alle.length - 2 ? ", " : i === alle.length - 2 ? " und " : ""}
                 </span>
               ))}{" "}
-              rechnen je einen festen Beispielfall durch.
+              zeigen je eine Beispielrechnung mit festen Zahlen.
             </p>
+            )}
 
             <div className="pt-2">
               {istGast ? (
