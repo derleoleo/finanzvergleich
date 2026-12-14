@@ -228,8 +228,24 @@ export default function Layout({ children }: Props) {
                           <span className="font-medium text-sm flex-1">
                             {item.title}
                           </span>
+                          {/*
+                            Das Schloss sagte bisher nur „hier geht es nicht
+                            weiter" – und genau das stimmt nicht mehr: Dahinter
+                            wartet eine Beispielrechnung. Ohne den Zusatz
+                            klickt niemand, der sie sehen sollte. (Gezeigt wird
+                            es nur an Rechnern; die Voreinstellungen stehen in
+                            einer anderen Gruppe und haben keine Vorschau.)
+                          */}
                           {!isPaid && PAID_ONLY_URLS.includes(item.url) && (
-                            <Lock className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span
+                              className="shrink-0 flex items-center"
+                              title="Premium – ohne Abo als Beispielrechnung zu sehen"
+                            >
+                              <Lock className="w-3 h-3 text-slate-400" />
+                              <span className="sr-only">
+                                Premium, als Beispielrechnung zu sehen
+                              </span>
+                            </span>
                           )}
                         </Link>
                       </SidebarMenuButton>

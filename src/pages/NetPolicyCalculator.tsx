@@ -26,6 +26,9 @@ import {
 } from "@/components/shared/TaxCalculations";
 import { reductionInYield } from "@/lib/finance/riy";
 
+import { BEISPIEL_NETTOPOLICE, BEISPIEL_VOREINSTELLUNGEN } from "@/lib/finance/beispielfall";
+import VorschauProvider from "@/components/vorschau/VorschauProvider";
+import VorschauHinweis from "@/components/vorschau/VorschauHinweis";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { NumericInput } from "@/components/ui/numeric-input";
@@ -55,7 +58,7 @@ const DRAFT_KEY = "fv_netpolicy_draft_v1";
 const inputClass =
   "bg-slate-50 border-slate-200 focus:border-blue-500 focus:bg-white";
 
-type FormData = {
+export type FormData = {
   birth_year: number;
   monthly_contribution: number;
   contract_duration_years: number;
@@ -99,9 +102,15 @@ function loadDraft(): FormData {
   }
 }
 
-export default function NetPolicyCalculator() {
+/**
+ * @param beispiel Vorschau ohne Premium: fester Beispielfall, gesperrte
+ *   Eingaben, kein Speichern und kein Entwurf.
+ */
+export default function NetPolicyCalculator({ beispiel = false }: { beispiel?: boolean } = {}) {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState<FormData>(() => loadDraft());
+  const [formData, setFormData] = useState<FormData>(() =>
+    beispiel ? BEISPIEL_NETTOPOLICE : loadDraft()
+  );
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { isExporting, dialogOpen, openDialog, closeDialog, doExport } = usePDFExport();
 
@@ -122,6 +131,8 @@ export default function NetPolicyCalculator() {
     useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
+    // Die Vorschau lädt nichts nach: Gäste haben keine Sitzung.
+    if (beispiel) return;
     const id = new URLSearchParams(window.location.search).get("id");
     if (!id) return;
     NetPolicyCalculation.get(id).then((eintrag) => {
@@ -131,9 +142,12 @@ export default function NetPolicyCalculator() {
       setGespeicherteId(eintrag.id);
       setGespeicherteErgebnisse((eintrag.results ?? null) as Record<string, unknown> | null);
     });
-  }, []);
+  }, [beispiel]);
 
   const updateFormData = (field: keyof FormData, value: number) => {
+    // Gesperrt heißt gesperrt – im Zustand, nicht nur im DOM. Sonst
+    // überschriebe der Beispielfall den Entwurf des Nutzers.
+    if (beispiel) return;
     setFormData((prev) => {
       const next = { ...prev, [field]: value };
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -156,7 +170,11 @@ export default function NetPolicyCalculator() {
     const monthly = toNum(formData.monthly_contribution);
     const honorar = Math.max(0, toNum(formData.honorar_eur));
     const annualReturn = toNum(formData.assumed_annual_return);
-    const lvTaxOptions = lvTaxOptionsFromDefaults();
+    // In der Vorschau zählen die Systemvorgaben, nicht die des Besuchers –
+    // sonst zeigte derselbe Beispielfall jedem andere Zahlen.
+    const lvTaxOptions = lvTaxOptionsFromDefaults(
+      beispiel ? BEISPIEL_VOREINSTELLUNGEN : undefined
+    );
     const ageAtPayout = calculateAgeAtPayout(toNum(formData.birth_year), years);
 
     const common = {
@@ -255,7 +273,7 @@ export default function NetPolicyCalculator() {
       advantage: Math.round(nettoNet - bruttoNet),
       series,
     };
-  }, [formData]);
+  }, [formData, beispiel]);
 
   // Audit N03: die gespeicherten Kennzahlen neben der heutigen Rechnung
   const gespeicherteKennzahlen = useMemo<GespeicherteKennzahl[]>(() => {
@@ -326,8 +344,15 @@ export default function NetPolicyCalculator() {
   };
 
   return (
+    <VorschauProvider gesperrt={beispiel}>
     <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 p-4 md:p-8">
       <div id="pdf-content" className="max-w-5xl mx-auto space-y-6" data-pdf-root>
+        {beispiel && (
+          <VorschauHinweis
+            rechner="Netto- vs. Bruttopolice"
+            annahmen={`${formData.monthly_contribution.toLocaleString("de-DE")} € im Monat über ${formData.contract_duration_years} Jahre, ${formData.honorar_eur.toLocaleString("de-DE")} € Honorar`}
+          />
+        )}
         {/* Header */}
         <div className="flex items-center justify-between" data-pdf-hide>
           <div className="flex items-center gap-4">
@@ -341,37 +366,43 @@ export default function NetPolicyCalculator() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button onClick={speichern} disabled={speichertGerade} variant="outline">
-              <Save className="w-4 h-4 mr-2" />
-              {speichertGerade ? "Speichere…" : gespeicherteId ? "Aktualisieren" : "Speichern"}
-            </Button>
-            <Button
-              onClick={openDialog}
-              disabled={isExporting}
-              className="bg-slate-800 hover:bg-slate-700 text-white"
-            >
-              <FileDown className="w-4 h-4 mr-2" />
-              {isExporting ? "Exportiere…" : "PDF"}
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3" data-pdf-hide>
-          <Label htmlFor="np-name" className="text-sm font-medium text-slate-700 shrink-0">
-            Name der Berechnung
-          </Label>
-          <Input
-            id="np-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Bitte keine Klarnamen"
-            className={`${inputClass} sm:max-w-md`}
-          />
-          {speicherHinweis && (
-            <span className="text-sm text-slate-600">{speicherHinweis}</span>
+          {/* Nicht ausgegraut, sondern weg: Ein Knopf, der nichts tun darf,
+              ist ein Versprechen, das die Seite nicht halten kann. */}
+          {!beispiel && (
+            <div className="flex items-center gap-2">
+              <Button onClick={speichern} disabled={speichertGerade} variant="outline">
+                <Save className="w-4 h-4 mr-2" />
+                {speichertGerade ? "Speichere…" : gespeicherteId ? "Aktualisieren" : "Speichern"}
+              </Button>
+              <Button
+                onClick={openDialog}
+                disabled={isExporting}
+                className="bg-slate-800 hover:bg-slate-700 text-white"
+              >
+                <FileDown className="w-4 h-4 mr-2" />
+                {isExporting ? "Exportiere…" : "PDF"}
+              </Button>
+            </div>
           )}
         </div>
+
+        {!beispiel && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3" data-pdf-hide>
+            <Label htmlFor="np-name" className="text-sm font-medium text-slate-700 shrink-0">
+              Name der Berechnung
+            </Label>
+            <Input
+              id="np-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Bitte keine Klarnamen"
+              className={`${inputClass} sm:max-w-md`}
+            />
+            {speicherHinweis && (
+              <span className="text-sm text-slate-600">{speicherHinweis}</span>
+            )}
+          </div>
+        )}
 
 {fassungFehlt && (
   <FassungFehltHinweis
@@ -380,11 +411,13 @@ export default function NetPolicyCalculator() {
     onNachgetragen={() => setVersionenStand((n) => n + 1)}
   />
 )}
-<Versionsverlauf
+{!beispiel && (
+  <Versionsverlauf
           fallTabelle="net_policy_calculations"
           fallId={gespeicherteId}
           neuLadenAb={versionenStand}
         />
+)}
 
         {/* Gespeicherter Stand (Audit N03) */}
         {gespeicherteKennzahlen.length > 0 && (
@@ -572,5 +605,6 @@ export default function NetPolicyCalculator() {
         />
       )}
     </div>
+    </VorschauProvider>
   );
 }

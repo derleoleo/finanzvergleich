@@ -31,8 +31,13 @@
 //   2. Der Schieber. Er liest seinen Platz vom gewählten Feld ab, statt ihn
 //      aus der Feldzahl zu rechnen. Die alte Rechnung – eine Feldbreite plus
 //      eine Lücke nach rechts – konnte eine zweite Reihe gar nicht treffen.
+//
+// In der Vorschau eines bezahlten Rechners ist die Leiste gesperrt. Auch hier
+// nur über `disabled`: Die Felder sind Knöpfe, und ein Knopf kennt kein
+// `readOnly`.
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useEingabenGesperrt } from "@/components/vorschau/VorschauKontext";
 
 export type SegmentOption<T extends string> = { value: T; label: ReactNode };
 
@@ -44,6 +49,8 @@ type Props<T extends string> = {
   /** Beschriftung für Screenreader, wenn daneben kein sichtbares Label steht. */
   ariaLabel?: string;
   className?: string;
+  /** Gesperrt: zeigt die Wahl, lässt sie aber nicht ändern. */
+  disabled?: boolean;
 };
 
 /** Platz des Schiebers in Pixeln, gemessen innerhalb der Leiste. */
@@ -65,7 +72,10 @@ export function SegmentedToggle<T extends string>({
   options,
   ariaLabel,
   className = "",
+  disabled,
 }: Props<T>) {
+  const gesperrt = useEingabenGesperrt();
+  const aus = disabled ?? gesperrt;
   const anzahl = options.length;
   const aktiverIndex = options.findIndex((o) => o.value === value);
   const index = aktiverIndex === -1 ? 0 : aktiverIndex;
@@ -131,6 +141,7 @@ export function SegmentedToggle<T extends string>({
       ref={leiste}
       role="radiogroup"
       aria-label={ariaLabel}
+      aria-disabled={aus || undefined}
       // Ab `lg` wieder das alte Raster aus gleich breiten Spalten, in genau
       // einer Reihe. Auf breiten Schirmen war daran nichts auszusetzen: Auf
       // 1536 px waren die Felder 130 px breit und damit so breit wie ihre
@@ -185,6 +196,7 @@ export function SegmentedToggle<T extends string>({
             type="button"
             role="radio"
             aria-checked={aktiv}
+            disabled={aus}
             // Bei Optionsfeldern erwarten Tastaturnutzer die Pfeiltasten;
             // nur ein Feld liegt im Tab-Ablauf. Es hängt am Schieber, nicht an
             // `aktiv`: Passt `value` zu keiner Option, wäre sonst die ganze
@@ -217,7 +229,7 @@ export function SegmentedToggle<T extends string>({
             style={feldbreite === null ? undefined : { flexBasis: feldbreite }}
             className={`relative z-10 grow shrink-0 whitespace-nowrap rounded-full px-2 py-1.5 text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 sm:px-3 sm:text-sm ${
               aktiv ? "font-semibold text-slate-900" : "text-slate-500 hover:text-slate-700"
-            }`}
+            } ${aus ? "cursor-default" : ""}`}
           >
             {/* Eigenes Element um die Beschriftung, damit ihre Breite messbar
                 bleibt, wenn das Feld aufgezogen ist. */}

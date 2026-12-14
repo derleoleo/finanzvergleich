@@ -30,6 +30,19 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const [plan, setPlan] = useState<Plan>("free");
   const [subscriptionLoading, setSubscriptionLoading] = useState(true);
+  /**
+   * Zu wem der geladene Stand gehört. `undefined` heißt: noch zu niemandem.
+   *
+   * Ohne diese Angabe gab es ein Fenster von einem Rendern: Für einen Gast
+   * läuft `loadSubscription` sofort durch und setzt `subscriptionLoading` auf
+   * false. Meldet sich die Sitzung danach, ist `user` gesetzt, der Effekt hat
+   * aber noch nicht wieder angefangen - in diesem einen Rendern stand „fertig
+   * geladen, Plan free" für einen Nutzer, dessen Plan noch gar nicht gelesen
+   * war. Bis zum Beispielfall in den bezahlten Rechnern fiel das kaum auf:
+   * Ein Premium-Nutzer sah die Schranke kurz aufblitzen. Seitdem wäre es ein
+   * ganzer Rechner mit fremden Zahlen.
+   */
+  const [geladenFuer, setGeladenFuer] = useState<string | null | undefined>(undefined);
   const [hatStripeKonto, setHatStripeKonto] = useState(false);
   const [totalCalculationCount, setTotalCalculationCount] = useState(0);
   const [monthlyCalculationCount, setMonthlyCalculationCount] = useState(0);
@@ -39,6 +52,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       setPlan("free");
       setTotalCalculationCount(0);
       setMonthlyCalculationCount(0);
+      setGeladenFuer(null);
       setSubscriptionLoading(false);
       return;
     }
@@ -110,6 +124,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     } catch (err) {
       console.error("SubscriptionContext: Ladefehler", err);
     } finally {
+      setGeladenFuer(user.id);
       setSubscriptionLoading(false);
     }
   }, [user]);
@@ -119,6 +134,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }, [loadSubscription]);
 
   const isPaid = plan === "professional" || plan === "business";
+
+  /** Erst fertig, wenn der geladene Stand auch zum jetzigen Nutzer gehört. */
+  const laedt = subscriptionLoading || geladenFuer !== (user?.id ?? null);
 
   const canCreateCalculation =
     plan === "business" || plan === "professional"
@@ -139,7 +157,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         totalCalculationCount,
         monthlyCalculationCount,
         canCreateCalculation,
-        subscriptionLoading,
+        subscriptionLoading: laedt,
         refreshSubscription: loadSubscription,
         incrementCalculationCount,
       }}

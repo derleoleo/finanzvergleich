@@ -34,6 +34,10 @@ import {
   lvAltersgrenze,
 } from "@/components/shared/TaxCalculations";
 import { simulateLv } from "@/lib/finance/simulation";
+import { BEISPIEL_BESTADVICE, BEISPIEL_VOREINSTELLUNGEN } from "@/lib/finance/beispielfall";
+import VorschauProvider from "@/components/vorschau/VorschauProvider";
+import VorschauHinweis from "@/components/vorschau/VorschauHinweis";
+import Vorsorgewaage from "@/components/results/Vorsorgewaage";
 import { baueBestAdviceReihen } from "@/lib/finance/bestadviceReihen";
 import { beitragsbasis, uebertragBeiKuendigung, breakEvenDetail } from "@/lib/finance/bestadvice";
 
@@ -66,7 +70,7 @@ type ExtraLV = {
   rueckkaufswert_ist_netto?: boolean;
 };
 
-type FormData = {
+export type FormData = {
   name: string;
   // Bestandsvertrag #1
   current_monthly_contribution: number;
@@ -176,23 +180,35 @@ function steuerHinweis(
   return `${freistellung}; ${alter} und ab 12 Jahren Laufzeit greift der halbe Unterschiedsbetrag.`;
 }
 
-export default function BestAdviceCalculator() {
+/**
+ * @param beispiel Vorschau ohne Premium: fester Beispielfall, gesperrte
+ *   Eingaben, kein Entwurf und keine gespeicherte Berechnung.
+ */
+export default function BestAdviceCalculator({ beispiel = false }: { beispiel?: boolean } = {}) {
   const navigate = useNavigate();
   const defaults = useMemo(() => makeDefaults(), []);
-  const [formData, setFormData] = useState<FormData>(() => loadDraft() ?? defaults);
+  const [formData, setFormData] = useState<FormData>(() =>
+    beispiel ? BEISPIEL_BESTADVICE : loadDraft() ?? defaults
+  );
   const { incrementCalculationCount } = useSubscription();
   const [isCalculating, setIsCalculating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const saveTimer = useRef<number | null>(null);
   useEffect(() => {
+    // Die Vorschau schreibt keinen Entwurf – der Beispielfall darf die
+    // angefangene Rechnung des Nutzers nicht überschreiben.
+    if (beispiel) return;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => saveDraft(formData), 250);
     return () => { if (saveTimer.current) window.clearTimeout(saveTimer.current); };
-  }, [formData]);
+  }, [formData, beispiel]);
 
-  const update = (field: string, value: unknown) =>
+  const update = (field: string, value: unknown) => {
+    // Gesperrt heißt gesperrt – im Zustand, nicht nur im DOM.
+    if (beispiel) return;
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
 
   const currentAge = getCurrentAge(toNum(formData.birth_year));
 
@@ -226,7 +242,12 @@ export default function BestAdviceCalculator() {
    * heutige Alter, nicht das Alter bei Auszahlung.
    */
   const uebertraege = (() => {
-    const steuerOptionen = lvTaxOptionsFromSettings(taxSettingsSnapshot());
+    // Auch hier die Systemvorgaben, wenn die Vorschau rechnet: Sonst haenge
+    // der Uebertrag in den neuen Vertrag an den Steuerannahmen des Besuchers,
+    // und derselbe Beispielfall zeigte jedem etwas anderes.
+    const steuerOptionen = lvTaxOptionsFromSettings(
+      taxSettingsSnapshot(beispiel ? BEISPIEL_VOREINSTELLUNGEN : undefined)
+    );
     const jetzt = new Date().getFullYear();
     return allLVs.map((lv) => {
       const beginn = toNum(lv.contract_start_year ?? 0);
@@ -265,7 +286,10 @@ export default function BestAdviceCalculator() {
   const calculateResults = () => {
     const years = Math.max(1, toNum(formData.contract_duration_years));
     const months = years * 12;
-    const tax_settings = taxSettingsSnapshot();
+    // In der Vorschau zählen die Systemvorgaben, nicht die des Besuchers.
+    const tax_settings = taxSettingsSnapshot(
+      beispiel ? BEISPIEL_VOREINSTELLUNGEN : undefined
+    );
     const lvTaxOptions = lvTaxOptionsFromSettings(tax_settings);
 
     // Fonds-LV: mit effektiven Gesamtwerten aller LVs, über die gemeinsame Engine
@@ -486,9 +510,22 @@ export default function BestAdviceCalculator() {
     setIsCalculating(false);
   };
 
+  // Ergebnis des Beispielfalls - dieselbe Rechnung, die der Rechner beim
+  // Druck auf „Vergleich berechnen" speichert und auf der Auswertung zeigt.
+  const beispielErgebnis = beispiel ? calculateResults() : null;
+
   return (
+    <VorschauProvider gesperrt={beispiel}>
     <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
+        {beispiel && (
+          <div className="mb-6">
+            <VorschauHinweis
+              rechner="BestAdvice"
+              annahmen={`Bestandsvertrag von ${formData.current_contract_start_year}, ${formData.current_monthly_contribution.toLocaleString("de-DE")} € im Monat, noch ${formData.contract_duration_years} Jahre Laufzeit`}
+            />
+          </div>
+        )}
         <div className="mb-8">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-slate-800 rounded-2xl flex items-center justify-center">
@@ -873,7 +910,9 @@ export default function BestAdviceCalculator() {
                 </div>
               ))}
 
-              {/* + Weitere LV hinzufügen */}
+              {/* + Weitere LV hinzufügen. In der Vorschau weg: Der Knopf
+                  legt eine Eingabe an, und die ist dort gesperrt. */}
+              {!beispiel && (
               <Button
                 type="button"
                 variant="outline"
@@ -895,6 +934,7 @@ export default function BestAdviceCalculator() {
                 <Plus className="w-4 h-4 mr-2" />
                 Weitere LV hinzufügen
               </Button>
+              )}
 
               {/* Summe bei mehreren LVs */}
               {isMultiLV && (
@@ -1100,7 +1140,36 @@ export default function BestAdviceCalculator() {
             </CardContent>
           </Card>
 
-          {/* CTA */}
+          {/*
+            Ohne Premium steht hier das Ergebnis statt des Knopfes. Der
+            Rechner speichert sonst erst in die Datenbank und zeigt die
+            Auswertung auf einer eigenen Seite; beides fällt in der Vorschau
+            weg. Die Waage ist dieselbe, die die Auswertung zeichnet, und sie
+            bekommt dieselben beiden Endwerte - abgeschrieben ist nichts.
+          */}
+          {beispielErgebnis ? (
+            <div className="space-y-4">
+              <Vorsorgewaage
+                alsKarte
+                basis="Bestandsvertrag vs. Fonds-LV · netto nach Steuern"
+                links={{
+                  name: "Bestandsvertrag",
+                  imSatz: "dem Bestandsvertrag",
+                  wert: beispielErgebnis.depot_net,
+                }}
+                rechts={{
+                  name: "Fonds-LV",
+                  imSatz: "der Umschichtung in die Fonds-LV",
+                  wert: beispielErgebnis.life_insurance_net,
+                }}
+              />
+              <p className="text-xs text-slate-500 px-1">
+                Mit Premium lassen sich die Angaben ändern, die Berechnung
+                speichern und die ausführliche Auswertung samt Verlauf,
+                Kostenaufstellung und Break-even-Rendite öffnen.
+              </p>
+            </div>
+          ) : (
           <Card className="border-0 shadow-lg bg-white">
             <CardContent className="p-8 flex justify-center">
               <Button
@@ -1123,8 +1192,10 @@ export default function BestAdviceCalculator() {
               </Button>
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
     </div>
+    </VorschauProvider>
   );
 }

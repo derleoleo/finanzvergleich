@@ -96,8 +96,10 @@ länger lebt als geplant, ist der Normalfall, nicht die Ausnahme.
 
 ## Selbst nachrechnen
 
-Der Entnahmeplan ist Teil des Premium-Plans. Was er und die übrigen fünf
-Rechner leisten, steht auf der Seite
+Der Entnahmeplan ist Teil des Premium-Plans, lässt sich aber ohne Anmeldung
+ansehen: Die [Beispielrechnung](/withdrawal-plan) zeigt ihn mit festen Zahlen,
+samt Kapitalverlauf und Jahresübersicht — ändern lässt sich dort nichts. Was er
+und die übrigen fünf Rechner leisten, steht auf der Seite
 [Was die Rechner können](/was-die-rechner-koennen).
 
 Woher das Kapital kommt, mit dem ein Entnahmeplan beginnt, beantwortet die

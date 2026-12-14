@@ -1,5 +1,11 @@
 // Hinweiszeile unter jedem Laufzeit-Feld: zeigt das Endalter und bietet als
 // kleine Schnellwahl das Regelaltersgrenzen-Alter 67 an.
+//
+// In der Vorschau eines bezahlten Rechners bleibt das Endalter stehen, die
+// Schnellwahl entfaellt: Sie wuerde die Laufzeit aendern, und die ist dort
+// gesperrt. Ein Knopf, der nichts bewirkt, ist schlimmer als keiner.
+import { useEingabenGesperrt } from "@/components/vorschau/VorschauKontext";
+
 const REGELALTER = 67;
 const MAX_LAUFZEIT = 80;
 
@@ -26,6 +32,7 @@ export default function EndalterHinweis({
   onLaufzeitChange,
   hinweisOhneGeburtsjahr = "Endalter wird aus Geburtsjahr + Laufzeit berechnet.",
 }: Props) {
+  const gesperrt = useEingabenGesperrt();
   const alter = aktuellesAlter(geburtsjahr);
   if (!alter) return <div className="text-xs text-slate-500">{hinweisOhneGeburtsjahr}</div>;
 
@@ -38,7 +45,7 @@ export default function EndalterHinweis({
       <span>
         Endalter: <span className="font-semibold text-slate-700">{endalter}</span>
       </span>
-      {!passt && moeglich && (
+      {!gesperrt && !passt && moeglich && (
         <button
           type="button"
           onClick={() =>

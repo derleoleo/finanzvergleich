@@ -14,6 +14,9 @@ import { Switch } from "@/components/ui/switch";
 import { useLocalStorage } from "@/utils/useLocalStorage";
 import { UserDefaults } from "@/entities/UserDefaults";
 import { baueEntnahmeplan } from "@/lib/finance/entnahmeplan";
+import { BEISPIEL_ENTNAHMEPLAN } from "@/lib/finance/beispielfall";
+import VorschauProvider from "@/components/vorschau/VorschauProvider";
+import VorschauHinweis from "@/components/vorschau/VorschauHinweis";
 import { WithdrawalPlanEntry } from "@/entities/WithdrawalPlanEntry";
 import { modellStempel, type ModellStempel } from "@/lib/finance/modell";
 import GespeicherteAuswertung, {
@@ -45,36 +48,72 @@ type AnyCalc = (CalculationModel | SinglePaymentModel | BestAdviceModel) & {
 /** Alias, damit der Seitencode unverändert von buildPlan sprechen kann. */
 const buildPlan = baueEntnahmeplan;
 
-export default function WithdrawalPlan() {
+/**
+ * @param beispiel Vorschau ohne Premium: fester Beispielfall, gesperrte
+ *   Eingaben, kein Speichern. Die Werte liegen hier einzeln im Browser
+ *   (`useLocalStorage`) – in der Vorschau wird nichts davon gelesen oder
+ *   geschrieben, sonst überschriebe das bloße Anschauen den eigenen Plan.
+ */
+export default function WithdrawalPlan({ beispiel = false }: { beispiel?: boolean } = {}) {
   const _wd = UserDefaults.load();
   const { isPaid } = useSubscription();
   const [showPDFUpgrade, setShowPDFUpgrade] = useState(false);
   const { isExporting, dialogOpen, openDialog, closeDialog, doExport } = usePDFExport();
+  /** Kurz: In der Vorschau wird nichts im Browser abgelegt. */
+  const merken = !beispiel;
 
   const [allCalculations, setAllCalculations] = useState<AnyCalc[]>([]);
   const [selectedCalculation, setSelectedCalculation] = useState<AnyCalc | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(!beispiel);
 
   // Persistent state (localStorage keys kept identical for backward compat)
-  const [manualStartCapital, setManualStartCapital] = useLocalStorage<string>("wp_manualStartCapital", "");
-  const [selectedCalcId, setSelectedCalcId] = useLocalStorage<string>("wp_selectedCalcId", "");
-  const [customWithdrawal, setCustomWithdrawal] = useLocalStorage<number>("wp_customWithdrawal", _wd.withdrawal_amount);
-  const [customAnnualReturn, setCustomAnnualReturn] = useLocalStorage<number>("wp_customAnnualReturn", 6.0);
-  const [startAge, setStartAge] = useLocalStorage<number>("wp_startAge", _wd.withdrawal_start_age);
+  const [manualStartCapital, setManualStartCapital] = useLocalStorage<string>(
+    "wp_manualStartCapital",
+    beispiel ? String(BEISPIEL_ENTNAHMEPLAN.startkapital) : "",
+    merken,
+  );
+  const [selectedCalcId, setSelectedCalcId] = useLocalStorage<string>("wp_selectedCalcId", "", merken);
+  const [customWithdrawal, setCustomWithdrawal] = useLocalStorage<number>(
+    "wp_customWithdrawal",
+    beispiel ? BEISPIEL_ENTNAHMEPLAN.entnahmeProJahr : _wd.withdrawal_amount,
+    merken,
+  );
+  const [customAnnualReturn, setCustomAnnualReturn] = useLocalStorage<number>(
+    "wp_customAnnualReturn",
+    beispiel ? BEISPIEL_ENTNAHMEPLAN.renditePaProzent : 6.0,
+    merken,
+  );
+  const [startAge, setStartAge] = useLocalStorage<number>(
+    "wp_startAge",
+    beispiel ? BEISPIEL_ENTNAHMEPLAN.startAlter : _wd.withdrawal_start_age,
+    merken,
+  );
   // Audit N02: Das Endalter war eine reine Voreinstellung und wurde bei jedem
   // Öffnen neu gelesen. Damit hätte eine geänderte Voreinstellung einen
   // gespeicherten Plan rückwirkend verlängert oder verkürzt.
-  const [endAge, setEndAge] = useLocalStorage<number>("wp_endAge", _wd.withdrawal_end_age ?? 85);
-  const [isDetailMode, setIsDetailMode] = useLocalStorage<boolean>("wp_isDetailMode", false);
+  const [endAge, setEndAge] = useLocalStorage<number>(
+    "wp_endAge",
+    beispiel ? BEISPIEL_ENTNAHMEPLAN.endAlter : _wd.withdrawal_end_age ?? 85,
+    merken,
+  );
+  const [isDetailMode, setIsDetailMode] = useLocalStorage<boolean>("wp_isDetailMode", false, merken);
   // Audit F15: Entnahmebeginn und Restkapital sind jetzt Entscheidungen,
   // keine stillen Annahmen der Engine.
-  const [aufschubJahre, setAufschubJahre] = useLocalStorage<number>("wp_aufschubJahre", 0);
-  const [komplettEntnahme, setKomplettEntnahme] = useLocalStorage<boolean>("wp_komplettEntnahme", false);
-  const [specialWithdrawals, setSpecialWithdrawals] = useLocalStorage<Record<number, number>>("wp_specialWithdrawals", {});
+  const [aufschubJahre, setAufschubJahre] = useLocalStorage<number>(
+    "wp_aufschubJahre",
+    BEISPIEL_ENTNAHMEPLAN.aufschubJahre,
+    merken,
+  );
+  const [komplettEntnahme, setKomplettEntnahme] = useLocalStorage<boolean>(
+    "wp_komplettEntnahme",
+    BEISPIEL_ENTNAHMEPLAN.komplettEntnahme,
+    merken,
+  );
+  const [specialWithdrawals, setSpecialWithdrawals] = useLocalStorage<Record<number, number>>("wp_specialWithdrawals", {}, merken);
 
   // Szenario-Vergleich: zweite Entnahmehöhe nebeneinander darstellen
-  const [compareEnabled, setCompareEnabled] = useLocalStorage<boolean>("wp_compareEnabled", false);
-  const [compareWithdrawal, setCompareWithdrawal] = useLocalStorage<number>("wp_compareWithdrawal", 0);
+  const [compareEnabled, setCompareEnabled] = useLocalStorage<boolean>("wp_compareEnabled", false, merken);
+  const [compareWithdrawal, setCompareWithdrawal] = useLocalStorage<number>("wp_compareWithdrawal", 0, merken);
 
   // Speichern (Audit F14): ohne ?id= neu anlegen, mit ?id= aktualisieren
   const [planName, setPlanName] = useState(
@@ -97,6 +136,8 @@ export default function WithdrawalPlan() {
     useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
+    // Die Vorschau lädt nichts nach: Gäste haben keine Sitzung.
+    if (beispiel) return;
     const id = new URLSearchParams(window.location.search).get("id");
     if (!id) return;
     WithdrawalPlanEntry.get(id).then((eintrag) => {
@@ -153,6 +194,9 @@ export default function WithdrawalPlan() {
     calc?.assumed_annual_return ?? calc?.lv_expected_return ?? calc?.fund_expected_return ?? 6.0;
 
   useEffect(() => {
+    // In der Vorschau gibt es keine gespeicherten Berechnungen, auf die sich
+    // der Plan stützen könnte - das Startkapital steht fest im Beispielfall.
+    if (beispiel) return;
     const load = async () => {
       setIsLoading(true);
       const [calcs, singles, bestAdvices] = await Promise.all([
@@ -373,9 +417,18 @@ export default function WithdrawalPlan() {
   }
 
   return (
-    <>
+    <VorschauProvider gesperrt={beispiel}>
       <div id="pdf-content" className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 p-4 md:p-8">
         <div className="max-w-7xl mx-auto">
+
+          {beispiel && (
+            <div className="mb-6">
+              <VorschauHinweis
+                rechner="Entnahmeplan"
+                annahmen={`${BEISPIEL_ENTNAHMEPLAN.startkapital.toLocaleString("de-DE")} € ab Alter ${startAge}, ${customWithdrawal.toLocaleString("de-DE")} € Entnahme im Jahr`}
+              />
+            </div>
+          )}
 
           {/* Header */}
           <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
@@ -388,7 +441,9 @@ export default function WithdrawalPlan() {
                 <p className="text-slate-600 mt-1">Simulation der Kapitalentnahme über die Jahre</p>
               </div>
             </div>
-            {withdrawalData.length > 0 && (
+            {/* Nicht ausgegraut, sondern weg: Ein Knopf, der nichts tun darf,
+                ist ein Versprechen, das die Seite nicht halten kann. */}
+            {!beispiel && withdrawalData.length > 0 && (
               <div className="flex flex-col sm:flex-row gap-2 w-full md:w-auto" data-pdf-hide>
                 <Input
                   value={planName}
@@ -422,7 +477,10 @@ export default function WithdrawalPlan() {
                 </CardHeader>
                 <CardContent className="space-y-5">
 
-                  {/* Berechnung auswählen */}
+                  {/* Berechnung auswählen. In der Vorschau weg: Sie stützt
+                      sich auf die eigenen gespeicherten Berechnungen, und die
+                      gibt es ohne Konto nicht. Das Startkapital steht fest. */}
+                  {!beispiel && (
                   <div className="space-y-2">
                     <Label>Berechnung als Basis</Label>
                     <Select
@@ -450,6 +508,7 @@ export default function WithdrawalPlan() {
                       </SelectContent>
                     </Select>
                   </div>
+                  )}
 
                   {/* Manuelles Startkapital */}
                   <div className="space-y-2">
@@ -582,14 +641,19 @@ export default function WithdrawalPlan() {
                               <p className="text-xs text-yellow-700 mt-0.5">
                                 Max. monatlich: <strong>{fmt(maxMonthlyWithdrawal)}</strong>
                               </p>
-                              <Button
-                                variant="outline" size="sm"
-                                className="mt-2 text-xs bg-white hover:bg-yellow-100 border-yellow-300 text-yellow-800"
-                                onClick={() => setCustomWithdrawal(Math.round(maxAnnualWithdrawal))}
-                              >
-                                <Copy className="w-3 h-3 mr-1" />
-                                Jährlichen Wert übernehmen
-                              </Button>
+                              {/* Setzt eine Eingabe – in der Vorschau weg,
+                                  sonst ließe sich der Beispielfall darüber
+                                  doch noch verbiegen. */}
+                              {!beispiel && (
+                                <Button
+                                  variant="outline" size="sm"
+                                  className="mt-2 text-xs bg-white hover:bg-yellow-100 border-yellow-300 text-yellow-800"
+                                  onClick={() => setCustomWithdrawal(Math.round(maxAnnualWithdrawal))}
+                                >
+                                  <Copy className="w-3 h-3 mr-1" />
+                                  Jährlichen Wert übernehmen
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -690,11 +754,13 @@ export default function WithdrawalPlan() {
         onNachgetragen={() => setVersionenStand((n) => n + 1)}
       />
     )}
-    <Versionsverlauf
+    {!beispiel && (
+      <Versionsverlauf
           fallTabelle="withdrawal_plans"
           fallId={gespeicherteId}
           neuLadenAb={versionenStand}
         />
+    )}
 
         {/* Gespeicherter Stand (Audit N03) */}
             {gespeicherteKennzahlen.length > 0 && (
@@ -846,6 +912,6 @@ export default function WithdrawalPlan() {
           onClose={closeDialog}
         />
       )}
-    </>
+    </VorschauProvider>
   );
 }

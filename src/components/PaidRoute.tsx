@@ -5,9 +5,21 @@ import UpgradePrompt from "@/components/UpgradePrompt";
 type Props = {
   featureName: string;
   children: ReactNode;
+  /**
+   * Was ein Nutzer ohne Premium stattdessen sieht.
+   *
+   * Ohne Angabe bleibt es bei der Schranke (`UpgradePrompt`) – richtig für
+   * Seiten, die ohne eigene Daten nichts zeigen können: die Auswertungsseiten
+   * zu einer gespeicherten Berechnung und die Voreinstellungen.
+   *
+   * Die Rechner selbst übergeben hier ihre Vorschau: denselben Rechner mit
+   * einem fest vorgerechneten Beispielfall. Eine leere Schranke verschenkt den
+   * einzigen Moment, in dem ein Interessent den Rechner von sich aus ansieht.
+   */
+  vorschau?: ReactNode;
 };
 
-export default function PaidRoute({ featureName, children }: Props) {
+export default function PaidRoute({ featureName, children, vorschau }: Props) {
   const { isPaid, subscriptionLoading } = useSubscription();
 
   if (subscriptionLoading) {
@@ -19,6 +31,7 @@ export default function PaidRoute({ featureName, children }: Props) {
   }
 
   if (!isPaid) {
+    if (vorschau) return <>{vorschau}</>;
     return (
       <UpgradePrompt
         title={`${featureName} – Premium-Funktion`}

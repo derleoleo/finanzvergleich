@@ -21,12 +21,17 @@ import {
 import { looksLikeName } from "@/utils/nameDetection";
 
 import { berechneRentenluecke } from "@/lib/finance/rentenluecke";
+import { BEISPIEL_RENTENLUECKE, BEISPIEL_VOREINSTELLUNGEN } from "@/lib/finance/beispielfall";
+import VorschauProvider from "@/components/vorschau/VorschauProvider";
+import VorschauHinweis from "@/components/vorschau/VorschauHinweis";
+import SummaryGrid from "@/components/results/SummaryGrid";
+import SummaryCard from "@/components/results/SummaryCard";
 import { baueRentenlueckeReihen } from "@/lib/finance/rentenlueckeReihen";
 import { modellStempel } from "@/lib/finance/modell";
 
 const DRAFT_KEY = "fv_pensiongap_draft_v1";
 
-type FormData = {
+export type FormData = {
   name: string;
   birth_year: number;
   retirement_age: number;
@@ -84,8 +89,7 @@ function saveDraft(data: FormData) {
  * jede Zahl beeinflusst (Audit C08) - wer die Voreinstellung spaeter aenderte,
  * konnte die alte Annahme nicht mehr nachlesen.
  */
-function wirksameEingaben(form: FormData) {
-  const d = UserDefaults.load();
+function wirksameEingaben(form: FormData, d = UserDefaults.load()) {
   return {
     ...form,
     withdrawal_end_age: form.withdrawal_end_age,
@@ -95,27 +99,45 @@ function wirksameEingaben(form: FormData) {
   };
 }
 
-function calculatePensionGapResults(form: FormData) {
-  return berechneRentenluecke(wirksameEingaben(form));
+function calculatePensionGapResults(form: FormData, d = UserDefaults.load()) {
+  return berechneRentenluecke(wirksameEingaben(form, d));
 }
 
-export default function PensionGapCalculator() {
+/**
+ * @param beispiel Vorschau ohne Premium: fester Beispielfall, gesperrte
+ *   Eingaben, kein Entwurf und keine gespeicherte Berechnung.
+ */
+export default function PensionGapCalculator({ beispiel = false }: { beispiel?: boolean } = {}) {
   const navigate = useNavigate();
   const defaults = useMemo(() => makeDefaults(), []);
-  const [formData, setFormData] = useState<FormData>(() => loadDraft() ?? defaults);
+  const [formData, setFormData] = useState<FormData>(() =>
+    beispiel ? BEISPIEL_RENTENLUECKE : loadDraft() ?? defaults
+  );
+  /**
+   * In der Vorschau rechnet alles mit den Systemvorgaben, nicht mit den
+   * Voreinstellungen des Besuchers – sonst sähe derselbe Beispielfall bei
+   * jedem anders aus (hier hängt die Teuerung daran).
+   */
+  const voreinstellungen = beispiel ? BEISPIEL_VOREINSTELLUNGEN : undefined;
   const { incrementCalculationCount } = useSubscription();
   const [isCalculating, setIsCalculating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const saveTimer = useRef<number | null>(null);
   useEffect(() => {
+    // Die Vorschau schreibt keinen Entwurf: Der Beispielfall darf die
+    // angefangene Rechnung des Nutzers nicht überschreiben.
+    if (beispiel) return;
     if (saveTimer.current) window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => saveDraft(formData), 250);
     return () => { if (saveTimer.current) window.clearTimeout(saveTimer.current); };
-  }, [formData]);
+  }, [formData, beispiel]);
 
-  const update = (field: string, value: unknown) =>
+  const update = (field: string, value: unknown) => {
+    // Gesperrt heißt gesperrt – im Zustand, nicht nur im DOM.
+    if (beispiel) return;
     setFormData((prev) => ({ ...prev, [field]: value }));
+  };
 
   const currentYear = new Date().getFullYear();
   const currentAge = currentYear - toNum(formData.birth_year);
@@ -128,7 +150,7 @@ export default function PensionGapCalculator() {
    * gesetzliche Rente (Audit C04) waere das eine zweite Wahrheit geworden:
    * Die Vorschau haette eine andere Luecke gezeigt als die Auswertung.
    */
-  const vorschau = calculatePensionGapResults(formData);
+  const vorschau = calculatePensionGapResults(formData, voreinstellungen);
   const totalMonthlyIncome = vorschau.einnahmen_monatlich;
   const monthlyGapPreview = vorschau.monthly_gap;
 
@@ -165,9 +187,25 @@ export default function PensionGapCalculator() {
 
   const inputClass = "bg-slate-50 border-slate-200 focus:border-blue-500 focus:bg-white";
 
+  const geld = (wert: number) =>
+    new Intl.NumberFormat("de-DE", {
+      style: "currency",
+      currency: "EUR",
+      maximumFractionDigits: 0,
+    }).format(wert);
+
   return (
+    <VorschauProvider gesperrt={beispiel}>
     <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 p-4 md:p-8">
       <div className="max-w-4xl mx-auto">
+        {beispiel && (
+          <div className="mb-6">
+            <VorschauHinweis
+              rechner="Rentenlücke"
+              annahmen={`${formData.desired_monthly_income.toLocaleString("de-DE")} € Wunschrente ab ${formData.retirement_age}, ${formData.expected_statutory_pension.toLocaleString("de-DE")} € gesetzliche Rente`}
+            />
+          </div>
+        )}
         <div className="mb-8">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 bg-slate-800 rounded-2xl flex items-center justify-center">
@@ -457,7 +495,55 @@ export default function PensionGapCalculator() {
             </CardContent>
           </Card>
 
-          {/* CTA */}
+          {/*
+            Ohne Premium steht hier das Ergebnis statt des Knopfes.
+            Der Rechner speichert sonst erst in die Datenbank und zeigt die
+            Auswertung auf einer eigenen Seite - beides fällt in der Vorschau
+            weg. Die drei Kennzahlen sind dieselben, die die Auswertung
+            herausstellt, und sie kommen aus derselben Rechnung; abgeschrieben
+            ist hier nichts.
+          */}
+          {beispiel ? (
+            <Card className="border-0 shadow-lg bg-white">
+              <CardHeader className="pb-4">
+                <CardTitle className="text-xl font-bold text-slate-900">
+                  Ergebnis des Beispielfalls
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <SummaryGrid>
+                  {/* Einheit in die Beschriftung, nicht in den Betrag: Mit
+                      „/Monat" dahinter lief die Zahl in der schmalen Karte
+                      über den Rand. */}
+                  <SummaryCard
+                    title="Lücke heute, monatlich"
+                    value={geld(vorschau.monthly_gap)}
+                    subtext={`bei Rentenbeginn ${geld(vorschau.monthly_gap_at_retirement)}`}
+                    icon={<TrendingDown className="w-5 h-5" />}
+                    tone="warning"
+                  />
+                  <SummaryCard
+                    title="Kapitalbedarf bei Rentenbeginn"
+                    value={geld(vorschau.capital_needed_at_retirement)}
+                    subtext={`Entnahme über ${Math.round((vorschau.entnahmemonate ?? 0) / 12)} Jahre`}
+                    icon={<TrendingUp className="w-5 h-5" />}
+                  />
+                  <SummaryCard
+                    title="Nötige Sparrate, monatlich"
+                    value={geld(vorschau.monthly_savings_needed)}
+                    subtext={`bis Alter ${formData.retirement_age}`}
+                    icon={<Euro className="w-5 h-5" />}
+                    tone="info"
+                  />
+                </SummaryGrid>
+                <p className="text-xs text-slate-500">
+                  Auf Basis der gemachten Angaben. Mit Premium lassen sich die
+                  Angaben ändern, die Berechnung speichern und die
+                  ausführliche Auswertung samt Verlauf öffnen.
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
           <Card className="border-0 shadow-lg bg-white">
             <CardContent className="p-8 flex justify-center">
               <Button
@@ -480,8 +566,10 @@ export default function PensionGapCalculator() {
               </Button>
             </CardContent>
           </Card>
+          )}
         </div>
       </div>
     </div>
+    </VorschauProvider>
   );
 }

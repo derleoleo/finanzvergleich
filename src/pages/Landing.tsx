@@ -325,6 +325,22 @@ export default function Landing() {
                     )}
                   </div>
                   <p className="text-xs text-slate-500">{item.desc}</p>
+                  {/*
+                    Der Weg zur Beispielrechnung. Bewusst ein Verweis im Text
+                    und nicht die ganze Karte: Die beiden kostenlosen Rechner
+                    liegen hinter der Anmeldung und haben für einen Gast kein
+                    Ziel – anklickbare Karten, von denen zwei nirgendwohin
+                    führen, wären schlechter als gar keine.
+                  */}
+                  {item.pfad && (
+                    <Link
+                      to={item.pfad}
+                      className="inline-flex items-center gap-1 mt-2 text-xs font-semibold text-brand-cyan hover:text-brand-blue transition-colors"
+                    >
+                      Beispielrechnung ansehen
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  )}
                 </div>
               </div>
               );

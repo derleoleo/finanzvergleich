@@ -18,6 +18,7 @@ import {
   ersparnisEtikett,
   eur,
 } from "@/utils/preise";
+import { RECHNER } from "@/utils/rechner";
 
 type Billing = "monthly" | "yearly";
 
@@ -355,6 +356,29 @@ export default function Pricing() {
                 </div>
               ))}
             </div>
+
+            {/*
+              Die Preisseite ist der Moment, in dem jemand entscheidet – und
+              bis hierher hat er von den bezahlten Rechnern nur Namen gelesen.
+              Die Namen kommen aus `RECHNER`, damit die Zeile bei der nächsten
+              Umbenennung nicht hinterherhinkt.
+            */}
+            {/* Nicht fuer Abonnenten: Fuer sie fuehren dieselben Adressen in
+                den echten Rechner, nicht in eine Beispielrechnung. */}
+            {!isPaid && (
+            <p className="text-xs text-slate-400 leading-relaxed">
+              Vorher ansehen, ohne Abo:{" "}
+              {RECHNER.filter((r) => r.pfad).map((r, i, alle) => (
+                <span key={r.name}>
+                  <Link to={r.pfad!} className="text-blue-300 hover:text-blue-200 underline">
+                    {r.name}
+                  </Link>
+                  {i < alle.length - 2 ? ", " : i === alle.length - 2 ? " und " : ""}
+                </span>
+              ))}{" "}
+              zeigen je eine Beispielrechnung mit festen Zahlen.
+            </p>
+            )}
 
             <div className="pt-2">
               {istGast ? (
