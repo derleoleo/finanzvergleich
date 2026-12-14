@@ -90,7 +90,8 @@ Leicht zu übersehen:
 
 Stellt bestehende Verträge der Umschichtung in eine neue Fondspolice
 gegenüber — mit Kündigungssteuer, Wechselkosten und dem, was tatsächlich
-ankommt.
+ankommt. Ohne Anmeldung zu sehen als
+[Beispielrechnung](/best-advice) mit festen Zahlen.
 
 Leicht zu übersehen:
 
@@ -117,7 +118,8 @@ Leicht zu übersehen:
 <h2 id="rentenluecke">Rentenlücke</h2>
 
 Rechnet aus Wunscheinkommen minus erwarteter Einnahmen die monatliche Lücke,
-das dafür nötige Kapital und die Sparrate.
+das dafür nötige Kapital und die Sparrate. Ohne Anmeldung zu sehen als
+[Beispielrechnung](/pension-gap) mit festen Zahlen.
 
 Leicht zu übersehen:
 
@@ -137,7 +139,9 @@ Leicht zu übersehen:
 <h2 id="avd">Altersvorsorgedepot</h2>
 
 Rechnet die ab Beitragsjahr 2027 geförderte Altersvorsorge gegen einen
-wählbaren Vergleichspartner, inklusive Auszahlphase und Todesfall.
+wählbaren Vergleichspartner, inklusive Auszahlphase und Todesfall. Ohne
+Anmeldung zu sehen als [Beispielrechnung](/altersvorsorgedepot) mit festen
+Zahlen.
 
 Leicht zu übersehen:
 
@@ -159,7 +163,8 @@ Leicht zu übersehen:
 <h2 id="entnahmeplan">Entnahmeplan</h2>
 
 Simuliert Jahr für Jahr, wie lange ein Kapital bei einer gewählten Entnahme
-reicht.
+reicht. Ohne Anmeldung zu sehen als
+[Beispielrechnung](/withdrawal-plan) mit festen Zahlen.
 
 Leicht zu übersehen — hier am meisten:
 
@@ -191,7 +196,10 @@ Leicht zu übersehen — hier am meisten:
 <h2 id="nettopolice">Netto- gegen Bruttopolice</h2>
 
 Stellt einen Courtagetarif einem Honorartarif gegenüber: keine
-Abschlusskosten im Vertrag, dafür ein einmaliges Beratungshonorar.
+Abschlusskosten im Vertrag, dafür ein einmaliges Beratungshonorar. Ohne
+Anmeldung zu sehen als [Beispielrechnung](/net-policy) mit festen Zahlen —
+innerhalb der Anwendung erscheint der Rechner erst, wenn in den
+Voreinstellungen die Honorarberatung eingeschaltet ist.
 
 Leicht zu übersehen:
 

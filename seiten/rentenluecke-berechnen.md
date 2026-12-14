@@ -110,10 +110,13 @@ Gegenrichtung zu den Abzügen, die sie zu klein rechnen würden.
 
 ## Selbst nachrechnen
 
-Der Rentenlücken-Rechner ist Teil des Premium-Plans. Was er und die übrigen
-fünf Rechner im Einzelnen können, steht auf der Seite
+Der Rentenlücken-Rechner ist Teil des Premium-Plans, lässt sich aber ohne
+Anmeldung ansehen: Die [Beispielrechnung](/pension-gap) zeigt ihn mit festen
+Zahlen, vollständig durchgerechnet — ändern lässt sich dort nichts. Was er und
+die übrigen fünf Rechner im Einzelnen können, steht auf der Seite
 [Was die Rechner können](/was-die-rechner-koennen); wie ein durchgerechneter
-Fall aussieht, zeigt der [Beispielfall](/beispiel) ohne Anmeldung.
+Fall aus dem Vergleich von Police und Depot aussieht, zeigt der
+[Beispielfall](/beispiel).
 
 Wie aus dem ermittelten Kapital später eine Entnahme wird, steht unter
 [Entnahmeplan rechnen](/entnahmeplan-rechner).

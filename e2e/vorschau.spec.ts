@@ -122,6 +122,43 @@ test.describe("Vorschau der bezahlten Rechner", () => {
     await expect(page.locator("#pdf-content")).toContainText(/\d{1,3}\.\d{3}\s?€/);
   });
 
+  test("die Landingpage führt zu jeder Beispielrechnung", async ({ page }) => {
+    // Ohne diese Verweise wäre die Vorschau nur über eine getippte Adresse
+    // erreichbar gewesen – gebaut, aber für niemanden auffindbar.
+    // Ohne die Nettopolice: Sie steht nicht auf der Landingpage, weil dort
+    // von „sechs Rechnern" die Rede ist und sie der siebte wäre. Ihr Weg
+    // führt über die Funktionsseite (nächster Fall).
+    for (const { pfad, ueberschrift } of RECHNER.filter((r) => r.pfad !== "/net-policy")) {
+      await page.goto("/");
+      const karte = page.locator("#rechner").getByText(ueberschrift, { exact: true }).first();
+      await karte.scrollIntoViewIfNeeded();
+      await karte
+        .locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]")
+        .getByRole("link", { name: "Beispielrechnung ansehen" })
+        .click();
+      await expect(page).toHaveURL(new RegExp(`${pfad}$`));
+      await expect(page.getByText(`Beispielrechnung – ${ueberschrift}`)).toBeVisible();
+    }
+  });
+
+  test("die Funktionsseite führt zu allen fünf, auch zur Nettopolice", async ({ page }) => {
+    // Statische Seite neben der Anwendung: echte `<a href>`, kein Router-Link.
+    // Und der einzige Weg zur Nettopolice, die in der Anwendung erst nach dem
+    // Einschalten der Honorarberatung erscheint – was Premium voraussetzt.
+    for (const pfad of [
+      "/best-advice",
+      "/pension-gap",
+      "/altersvorsorgedepot",
+      "/withdrawal-plan",
+      "/net-policy",
+    ]) {
+      await page.goto("/was-die-rechner-koennen");
+      await page.locator(`a[href="${pfad}"]`).first().click();
+      await expect(page).toHaveURL(new RegExp(`${pfad}$`));
+      await expect(page.getByText(/^Beispielrechnung – /)).toBeVisible();
+    }
+  });
+
   test("die Ansicht lässt sich weiter bedienen, obwohl die Eingaben stehen", async ({ page }) => {
     // Gesperrt sind die Eingaben, nicht die Seite. Ein Abschnitt, der sich
     // nicht mehr aufklappen lässt, machte aus der Vorschau ein Standbild –

@@ -8,7 +8,9 @@
 // eine zweite Fassung dieser sechs Zeilen läuft bei der ersten Umbenennung
 // auseinander.
 //
-// Hier steht nur, was die Namen und Einzeiler sind. Welches Symbol daneben
+// Hier steht nur, was die Namen und Einzeiler sind — und seit es die
+// Beispielrechnungen gibt, auch die Adresse der bezahlten Rechner, weil die
+// Landingpage ohne sie keinen Weg dorthin kennt. Welches Symbol daneben
 // steht, ist eine Frage der Oberfläche und bleibt in `Landing.tsx`.
 
 export type Rechner = {
@@ -18,17 +20,42 @@ export type Rechner = {
   desc: string;
   /** Im kostenlosen Plan enthalten? */
   free: boolean;
+  /**
+   * Die Adresse des Rechners, wenn sie ohne Anmeldung etwas zeigt.
+   *
+   * Steht hier als Zeichenkette und nicht als Schlüssel aus `routes`: Diese
+   * Datei wird auch beim Bauen gelesen (`vorabInhalt.ts`, `llmsTxt.ts`), und
+   * ein Import aus `utils/index.ts` zöge dort die halbe Anwendung mit. Dass
+   * die Adresse wirklich existiert, prüft `rechner.test.ts` gegen `routes`.
+   */
+  pfad?: string;
 };
 
 export const RECHNER: Rechner[] = [
   { name: "Fonds-Sparvertrag", desc: "LV vs. Direktanlage (monatliche Sparrate)", free: true },
   { name: "Fonds-Einmalanlage", desc: "LV vs. Direktanlage (Einmalbetrag)", free: true },
-  { name: "BestAdvice", desc: "Bestandsvertrag vs. Umschichtung in Fonds-LV", free: false },
-  { name: "Rentenlücke", desc: "Versorgungslücke im Ruhestand berechnen", free: false },
-  { name: "Entnahmeplan", desc: "Kapitalverzehr im Ruhestand simulieren", free: false },
+  {
+    name: "BestAdvice",
+    desc: "Bestandsvertrag vs. Umschichtung in Fonds-LV",
+    free: false,
+    pfad: "/best-advice",
+  },
+  {
+    name: "Rentenlücke",
+    desc: "Versorgungslücke im Ruhestand berechnen",
+    free: false,
+    pfad: "/pension-gap",
+  },
+  {
+    name: "Entnahmeplan",
+    desc: "Kapitalverzehr im Ruhestand simulieren",
+    free: false,
+    pfad: "/withdrawal-plan",
+  },
   {
     name: "Altersvorsorgedepot",
     desc: "Förderung ab 2027 – inkl. Vergleich mit Riester und freiem Depot",
     free: false,
+    pfad: "/altersvorsorgedepot",
   },
 ];
