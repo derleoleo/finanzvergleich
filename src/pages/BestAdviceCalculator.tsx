@@ -242,7 +242,12 @@ export default function BestAdviceCalculator({ beispiel = false }: { beispiel?: 
    * heutige Alter, nicht das Alter bei Auszahlung.
    */
   const uebertraege = (() => {
-    const steuerOptionen = lvTaxOptionsFromSettings(taxSettingsSnapshot());
+    // Auch hier die Systemvorgaben, wenn die Vorschau rechnet: Sonst haenge
+    // der Uebertrag in den neuen Vertrag an den Steuerannahmen des Besuchers,
+    // und derselbe Beispielfall zeigte jedem etwas anderes.
+    const steuerOptionen = lvTaxOptionsFromSettings(
+      taxSettingsSnapshot(beispiel ? BEISPIEL_VOREINSTELLUNGEN : undefined)
+    );
     const jetzt = new Date().getFullYear();
     return allLVs.map((lv) => {
       const beginn = toNum(lv.contract_start_year ?? 0);
@@ -905,7 +910,9 @@ export default function BestAdviceCalculator({ beispiel = false }: { beispiel?: 
                 </div>
               ))}
 
-              {/* + Weitere LV hinzufügen */}
+              {/* + Weitere LV hinzufügen. In der Vorschau weg: Der Knopf
+                  legt eine Eingabe an, und die ist dort gesperrt. */}
+              {!beispiel && (
               <Button
                 type="button"
                 variant="outline"
@@ -927,6 +934,7 @@ export default function BestAdviceCalculator({ beispiel = false }: { beispiel?: 
                 <Plus className="w-4 h-4 mr-2" />
                 Weitere LV hinzufügen
               </Button>
+              )}
 
               {/* Summe bei mehreren LVs */}
               {isMultiLV && (

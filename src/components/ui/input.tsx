@@ -28,7 +28,14 @@ export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
       // Wunschbreite mit (rund 170 px), und die gilt als Mindestbreite seines
       // Raster- oder Flex-Feldes. In einem zweispaltigen Raster auf 320 px
       // reichte das, um die ganze Karte aufzudrücken.
-      className={`border rounded-md px-3 py-2 text-sm w-full min-w-0 read-only:bg-slate-100 read-only:cursor-default ${props.className ?? ""}`}
+      // Die graue Fuellung nur, wenn die Vorschau sperrt: `:read-only` trifft
+      // in CSS auch jedes Feld, das aus fachlichen Gruenden gesperrt ist, und
+      // das soll aussehen wie bisher.
+      className={`border rounded-md px-3 py-2 text-sm w-full min-w-0 ${
+        gesperrt && props.readOnly === undefined && !props.disabled
+          ? "bg-slate-100 cursor-default"
+          : ""
+      } ${props.className ?? ""}`}
     />
   );
 }
