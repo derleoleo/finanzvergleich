@@ -2,26 +2,42 @@
 // Für die Wahl zwischen zwei Möglichkeiten stattdessen <SegmentedToggle> verwenden.
 // Das Eingabefeld bleibt eine unsichtbare Checkbox, damit <Label htmlFor> und
 // die Tastaturbedienung weiter funktionieren.
+//
+// In der Vorschau eines bezahlten Rechners ist der Schalter gesperrt. Hier
+// wirkt nur `disabled`: Eine Checkbox kennt kein `readOnly` (das Attribut hat
+// auf Ankreuzfelder laut Spezifikation keine Wirkung).
+
+import { useEingabenGesperrt } from "@/components/vorschau/VorschauKontext";
 
 export function Switch({
   checked,
   onCheckedChange,
   id,
   ariaLabel,
+  disabled,
 }: {
   checked: boolean;
   onCheckedChange: (v: boolean) => void;
   id?: string;
   ariaLabel?: string;
+  disabled?: boolean;
 }) {
+  const gesperrt = useEingabenGesperrt();
+  const aus = disabled ?? gesperrt;
+
   return (
-    <label className="relative inline-flex shrink-0 cursor-pointer items-center">
+    <label
+      className={`relative inline-flex shrink-0 items-center ${
+        aus ? "cursor-default opacity-60" : "cursor-pointer"
+      }`}
+    >
       <input
         id={id}
         type="checkbox"
         role="switch"
         aria-label={ariaLabel}
         checked={checked}
+        disabled={aus}
         onChange={(e) => onCheckedChange(e.target.checked)}
         className="peer sr-only"
       />

@@ -29,6 +29,9 @@ import { besteOption, zillmerungsverlust } from '@/lib/finance/avd/optionen';
 import { berechneTodesfallSzenarien } from '@/lib/finance/avd/todesfall';
 import HinterbliebeneVergleich from '@/components/results/HinterbliebeneVergleich';
 
+import { BEISPIEL_AVD, BEISPIEL_VOREINSTELLUNGEN } from '@/lib/finance/beispielfall';
+import VorschauProvider from '@/components/vorschau/VorschauProvider';
+import VorschauHinweis from '@/components/vorschau/VorschauHinweis';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { NumericInput } from '@/components/ui/numeric-input';
@@ -61,7 +64,7 @@ const DRAFT_KEY = 'fv_avd_draft_v1';
 const inputClass = 'bg-slate-50 border-slate-200 focus:border-blue-500 focus:bg-white';
 const selectClass = `${inputClass} w-full rounded-md border px-3 py-2 text-sm`;
 
-type FormData = Omit<AvdEingabe, 'flags'> & {
+export type FormData = Omit<AvdEingabe, 'flags'> & {
   /**
    * Kombinationsstrategie: monatlicher Betrag in den AVD.
    * undefined heißt „dem berechneten Vorschlag folgen" – ein gespiegelter
@@ -100,8 +103,7 @@ const FOERDERREGIME = [
   { value: 'neu', label: 'neue Förderung (ab 2027)' },
 ] as const;
 
-function makeDefaults(): FormData {
-  const d = UserDefaults.load();
+function makeDefaults(d = UserDefaults.load()): FormData {
   const jetzt = new Date().getFullYear();
   return {
     geburtsjahr: d.birth_year,
@@ -181,9 +183,20 @@ function loadDraft(): FormData {
 const pct = (v: number, digits = 0) =>
   `${(v * 100).toLocaleString('de-DE', { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`;
 
-export default function AvdCalculator() {
+/**
+ * @param beispiel Vorschau ohne Premium: fester Beispielfall, gesperrte
+ *   Eingaben, kein Speichern und kein Entwurf. Siehe
+ *   `src/lib/finance/beispielfall.ts`.
+ */
+export default function AvdCalculator({ beispiel = false }: { beispiel?: boolean } = {}) {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState<FormData>(() => loadDraft());
+  // In der Vorschau steht der feste Beispielfall – nicht der Entwurf des
+  // Besuchers. Sonst zeigte die Vorschau jedem etwas anderes, und ein
+  // angemeldeter Nutzer ohne Premium bekäme seine eigenen halbfertigen
+  // Eingaben als „Beispiel" vorgesetzt.
+  const [formData, setFormData] = useState<FormData>(() =>
+    beispiel ? BEISPIEL_AVD : loadDraft()
+  );
   const [showReal, setShowReal] = useState(false);
 
   // Speichern (Audit F14): ohne ?id= neu anlegen, mit ?id= aktualisieren
@@ -204,6 +217,9 @@ export default function AvdCalculator() {
   const [versionenStand, setVersionenStand] = useState(0);
 
   useEffect(() => {
+    // Die Vorschau lädt nichts nach: Gäste haben keine Sitzung, und ein
+    // gespeicherter Fall gehört niemandem, der hier nur zusieht.
+    if (beispiel) return;
     const id = new URLSearchParams(window.location.search).get('id');
     if (!id) return;
     AvdCalculation.get(id).then((eintrag) => {
@@ -213,7 +229,7 @@ export default function AvdCalculator() {
       setGespeicherteId(eintrag.id);
       setGespeicherteErgebnisse((eintrag.results ?? null) as Record<string, unknown> | null);
     });
-  }, []);
+  }, [beispiel]);
   /**
    * Welche Abschnitte offen stehen. Oberflaechenzustand, deshalb neben
    * `formData`: `update()` schreibt den gesamten Formularzustand in den
@@ -253,6 +269,10 @@ export default function AvdCalculator() {
   const { isExporting, dialogOpen, openDialog, closeDialog, doExport } = usePDFExport();
 
   const update = <K extends keyof FormData>(field: K, value: FormData[K]) => {
+    // Gesperrt heißt gesperrt – und zwar im Zustand, nicht nur im DOM. Ein
+    // bloß ausgegrautes Feld schützt den Entwurf nicht davor, mit
+    // Beispielwerten überschrieben zu werden.
+    if (beispiel) return;
     setFormData((prev) => {
       const next = { ...prev, [field]: value };
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -271,8 +291,10 @@ export default function AvdCalculator() {
 
   // Wechselanalyse wird in den Voreinstellungen freigeschaltet
   const optionenAktiv = useMemo(
-    () => UserDefaults.load().handlungsoptionen_enabled,
-    []
+    () =>
+      (beispiel ? BEISPIEL_VOREINSTELLUNGEN : UserDefaults.load())
+        .handlungsoptionen_enabled,
+    [beispiel]
   );
 
   const ergebnis = useMemo(
@@ -739,8 +761,15 @@ export default function AvdCalculator() {
   };
 
   return (
+    <VorschauProvider gesperrt={beispiel}>
     <div className="min-h-screen bg-linear-to-br from-slate-50 to-slate-100 p-4 md:p-8">
       <div id="pdf-content" className="max-w-5xl mx-auto space-y-6" data-pdf-root>
+        {beispiel && (
+          <VorschauHinweis
+            rechner="Altersvorsorgedepot"
+            annahmen={`${formData.eigenbeitragMonatlich.toLocaleString("de-DE")} € im Monat ab Beitragsjahr ${formData.beitragsjahrStart}, Auszahlung ab ${formData.auszahlungsbeginnAlter}`}
+          />
+        )}
         {/* Kopf. `flex-wrap`: Überschrift links, „Speichern" und „PDF"
             rechts - auf einem schmalen Telefon passt das nicht in eine
             Zeile, und die beiden Knöpfe standen aus dem Bild. */}
@@ -757,31 +786,37 @@ export default function AvdCalculator() {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Button onClick={speichern} disabled={speichertGerade} variant="outline">
-              <Save className="w-4 h-4 mr-2" />
-              {speichertGerade ? 'Speichere…' : gespeicherteId ? 'Aktualisieren' : 'Speichern'}
-            </Button>
-            <Button onClick={openDialog} disabled={isExporting} className="bg-slate-800 hover:bg-slate-700 text-white">
-              <FileDown className="w-4 h-4 mr-2" />
-              {isExporting ? 'Exportiere…' : 'PDF'}
-            </Button>
-          </div>
+          {/* Nicht nur ausgegraut, sondern weg: Ein Knopf, der nichts tun
+              darf, ist ein Versprechen, das die Seite nicht halten kann. */}
+          {!beispiel && (
+            <div className="flex items-center gap-2">
+              <Button onClick={speichern} disabled={speichertGerade} variant="outline">
+                <Save className="w-4 h-4 mr-2" />
+                {speichertGerade ? 'Speichere…' : gespeicherteId ? 'Aktualisieren' : 'Speichern'}
+              </Button>
+              <Button onClick={openDialog} disabled={isExporting} className="bg-slate-800 hover:bg-slate-700 text-white">
+                <FileDown className="w-4 h-4 mr-2" />
+                {isExporting ? 'Exportiere…' : 'PDF'}
+              </Button>
+            </div>
+          )}
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3" data-pdf-hide>
-          <Label htmlFor="avd-name" className="text-sm font-medium text-slate-700 shrink-0">
-            Name der Berechnung
-          </Label>
-          <Input
-            id="avd-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Bitte keine Klarnamen"
-            className={`${inputClass} sm:max-w-md`}
-          />
-          {speicherHinweis && <span className="text-sm text-slate-600">{speicherHinweis}</span>}
-        </div>
+        {!beispiel && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3" data-pdf-hide>
+            <Label htmlFor="avd-name" className="text-sm font-medium text-slate-700 shrink-0">
+              Name der Berechnung
+            </Label>
+            <Input
+              id="avd-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Bitte keine Klarnamen"
+              className={`${inputClass} sm:max-w-md`}
+            />
+            {speicherHinweis && <span className="text-sm text-slate-600">{speicherHinweis}</span>}
+          </div>
+        )}
 
         {/* Gespeicherter Stand (Audit N03) */}
         {gespeicherteKennzahlen.length > 0 && (
@@ -798,11 +833,13 @@ export default function AvdCalculator() {
             onNachgetragen={() => setVersionenStand((n) => n + 1)}
           />
         )}
-        <Versionsverlauf
-          fallTabelle="avd_calculations"
-          fallId={gespeicherteId}
-          neuLadenAb={versionenStand}
-        />
+        {!beispiel && (
+          <Versionsverlauf
+            fallTabelle="avd_calculations"
+            fallId={gespeicherteId}
+            neuLadenAb={versionenStand}
+          />
+        )}
 
         {/* Vergleichspartner – bestimmt, wogegen das AVD gerechnet wird */}
         {/*
@@ -847,6 +884,7 @@ export default function AvdCalculator() {
                     value={formData.berechtigung}
                     onChange={(e) => update('berechtigung', e.target.value as FormData['berechtigung'])}
                     className={selectClass}
+                    disabled={beispiel}
                   >
                     <option value="unmittelbar">unmittelbar (§ 79 S. 1)</option>
                     <option value="mittelbar">mittelbar über Ehegatten</option>
@@ -985,8 +1023,9 @@ export default function AvdCalculator() {
                         <span className="text-xs font-medium text-slate-700">
                           Förderoptimal: {formatCurrency(foerdergrenzeMonat)} im Monat
                         </span>
-                        {Math.round(formData.eigenbeitragMonatlich) !==
-                          Math.round(foerdergrenzeMonat) && (
+                        {!beispiel &&
+                          Math.round(formData.eigenbeitragMonatlich) !==
+                            Math.round(foerdergrenzeMonat) && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -1708,7 +1747,7 @@ export default function AvdCalculator() {
                       onChange={(v) => update('aufteilungMonatlich', Math.max(0, v))}
                       className={inputClass}
                     />
-                    {formData.aufteilungMonatlich !== undefined && (
+                    {!beispiel && formData.aufteilungMonatlich !== undefined && (
                       <Button
                         variant="outline"
                         onClick={() => update('aufteilungMonatlich', undefined)}
@@ -1735,7 +1774,8 @@ export default function AvdCalculator() {
                           Rechnerisch am besten:{' '}
                           {formatCurrency(strategien.optimum.monatsbeitrag)} im Monat
                         </span>
-                        {strategien.optimum.monatsbeitrag !== strategien.aufteilungMonatlich && (
+                        {!beispiel &&
+                          strategien.optimum.monatsbeitrag !== strategien.aufteilungMonatlich && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -1780,6 +1820,7 @@ export default function AvdCalculator() {
                     value={formData.zweitvertrag}
                     onChange={(e) => update('zweitvertrag', e.target.value as ZweitvertragArt)}
                     className={selectClass}
+                    disabled={beispiel}
                   >
                     <option value="depot">Freies Depot</option>
                     <option value="fonds_lv">Fondspolice</option>
@@ -2117,6 +2158,7 @@ export default function AvdCalculator() {
                     value={formData.auszahlform}
                     onChange={(e) => update('auszahlform', e.target.value as FormData['auszahlform'])}
                     className={selectClass}
+                    disabled={beispiel}
                   >
                     <option value="auszahlplan">Auszahlungsplan</option>
                     <option value="leibrente">lebenslange Leibrente</option>
@@ -2151,6 +2193,7 @@ export default function AvdCalculator() {
                     value={formData.kvStatusImAlter}
                     onChange={(e) => update('kvStatusImAlter', e.target.value as FormData['kvStatusImAlter'])}
                     className={selectClass}
+                    disabled={beispiel}
                   >
                     <option value="pflicht">pflichtversichert (KVdR)</option>
                     <option value="freiwillig">freiwillig gesetzlich</option>
@@ -2290,6 +2333,7 @@ export default function AvdCalculator() {
                     <select
                       id="avd-rentengarantiezeit"
                       className={selectClass}
+                    disabled={beispiel}
                       value={formData.rentengarantiezeitJahre ?? 0}
                       onChange={(ev) =>
                         update('rentengarantiezeitJahre', Number(ev.target.value))
@@ -2536,5 +2580,6 @@ export default function AvdCalculator() {
         />
       )}
     </div>
+    </VorschauProvider>
   );
 }

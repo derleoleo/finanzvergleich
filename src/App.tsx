@@ -23,6 +23,13 @@ import { fehlerMelden } from "@/utils/fehlermelder";
  */
 const Layout      = lazy(() => import("@/Layout"));
 const ConsentGate = lazy(() => import("@/components/ConsentGate"));
+/*
+ * Der Rahmen der Gastseiten - fuer die Vorschau der bezahlten Rechner.
+ * Nachgeladen wie alles hier: Statisch importiert haenge er samt BrandLogo im
+ * Eintrittsbuendel, obwohl ihn die Startseite nicht braucht
+ * (docs/startseite-buendel.md).
+ */
+const GastRahmen  = lazy(() => import("@/components/GastRahmen"));
 
 // Seiten lazy laden → jede Route wird ein eigener Chunk,
 // das Initial-Bundle bleibt klein (v.a. Recharts-lastige Detail-Seiten)
@@ -133,6 +140,45 @@ function PageShell({ children }: { children: ReactNode }) {
         <Layout>{children}</Layout>
       </ConsentGate>
     </ProtectedRoute>
+  );
+}
+
+/**
+ * Ein bezahlter Rechner - mit Vorschau statt leerer Schranke.
+ *
+ * Drei Zustaende, und der erste war bisher gar nicht erreichbar: Die Routen
+ * lagen in `PageShell` und damit hinter `ProtectedRoute`, das jeden ohne
+ * Sitzung nach `/login` schickt - noch bevor `PaidRoute` ueberhaupt rendert.
+ * Ein Interessent aus der Suche oder von einer Anzeige sah also nicht die
+ * Schranke, sondern das Anmeldeformular. Dasselbe Muster wie `SmartPricing`
+ * weiter unten, aus demselben Grund.
+ *
+ *   Gast                  → Gastrahmen + Vorschau
+ *   angemeldet, kein Abo  → gewohnter Rahmen + Vorschau
+ *   Premium               → der Rechner, unveraendert
+ *
+ * Die Vorschau ist dieselbe Komponente wie der Rechner, nur mit `beispiel` -
+ * kein eigenes Buendel und keine zweite Fassung des Formulars, die beim
+ * naechsten Feld auseinanderliefe.
+ */
+function BezahlterRechner({
+  featureName,
+  vorschau,
+  children,
+}: {
+  featureName: string;
+  vorschau: ReactNode;
+  children: ReactNode;
+}) {
+  const { user, loading } = useAuth();
+  if (loading && vielleichtAngemeldet()) return null;
+  if (!user) return <GastRahmen>{vorschau}</GastRahmen>;
+  return (
+    <PageShell>
+      <PaidRoute featureName={featureName} vorschau={vorschau}>
+        {children}
+      </PaidRoute>
+    </PageShell>
   );
 }
 
@@ -269,11 +315,12 @@ export default function App() {
           <Route
             path="/best-advice"
             element={
-              <PageShell>
-                <PaidRoute featureName="BestAdvice Analyse">
-                  <BestAdviceCalculator />
-                </PaidRoute>
-              </PageShell>
+              <BezahlterRechner
+                featureName="BestAdvice Analyse"
+                vorschau={<BestAdviceCalculator beispiel />}
+              >
+                <BestAdviceCalculator />
+              </BezahlterRechner>
             }
           />
           <Route
@@ -291,11 +338,12 @@ export default function App() {
           <Route
             path="/net-policy"
             element={
-              <PageShell>
-                <PaidRoute featureName="Netto- vs. Bruttopolice">
-                  <NetPolicyCalculator />
-                </PaidRoute>
-              </PageShell>
+              <BezahlterRechner
+                featureName="Netto- vs. Bruttopolice"
+                vorschau={<NetPolicyCalculator beispiel />}
+              >
+                <NetPolicyCalculator />
+              </BezahlterRechner>
             }
           />
 
@@ -303,11 +351,12 @@ export default function App() {
           <Route
             path="/altersvorsorgedepot"
             element={
-              <PageShell>
-                <PaidRoute featureName="Altersvorsorgedepot-Rechner">
-                  <AvdCalculator />
-                </PaidRoute>
-              </PageShell>
+              <BezahlterRechner
+                featureName="Altersvorsorgedepot-Rechner"
+                vorschau={<AvdCalculator beispiel />}
+              >
+                <AvdCalculator />
+              </BezahlterRechner>
             }
           />
 
@@ -315,11 +364,12 @@ export default function App() {
           <Route
             path="/pension-gap"
             element={
-              <PageShell>
-                <PaidRoute featureName="Rentenlücken-Rechner">
-                  <PensionGapCalculator />
-                </PaidRoute>
-              </PageShell>
+              <BezahlterRechner
+                featureName="Rentenlücken-Rechner"
+                vorschau={<PensionGapCalculator beispiel />}
+              >
+                <PensionGapCalculator />
+              </BezahlterRechner>
             }
           />
           <Route
@@ -337,11 +387,12 @@ export default function App() {
           <Route
             path="/withdrawal-plan"
             element={
-              <PageShell>
-                <PaidRoute featureName="Entnahmeplan">
-                  <WithdrawalPlan />
-                </PaidRoute>
-              </PageShell>
+              <BezahlterRechner
+                featureName="Entnahmeplan"
+                vorschau={<WithdrawalPlan beispiel />}
+              >
+                <WithdrawalPlan />
+              </BezahlterRechner>
             }
           />
           {/* Gespeicherte Fassung – zeigt nur Festgehaltenes, rechnet nichts */}
