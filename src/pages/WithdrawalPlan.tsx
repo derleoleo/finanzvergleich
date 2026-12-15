@@ -13,7 +13,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { useLocalStorage } from "@/utils/useLocalStorage";
 import { UserDefaults } from "@/entities/UserDefaults";
-import { baueEntnahmeplan } from "@/lib/finance/entnahmeplan";
+import { baueEntnahmeplan, maximaleJahresentnahme } from "@/lib/finance/entnahmeplan";
 import { BEISPIEL_ENTNAHMEPLAN } from "@/lib/finance/beispielfall";
 import VorschauProvider from "@/components/vorschau/VorschauProvider";
 import VorschauHinweis from "@/components/vorschau/VorschauHinweis";
@@ -232,7 +232,11 @@ export default function WithdrawalPlan({ beispiel = false }: { beispiel?: boolea
     abgeleitetesKapital > 0 &&
     Math.abs(abgeleitetesKapital - fixiertesKapital) > 1;
   const annualReturnFraction = customAnnualReturn / 100;
-  const maxAnnualWithdrawal = startCapital > 0 && annualReturnFraction > 0 ? startCapital * annualReturnFraction : 0;
+  // Der Tipp wies vorher K * r aus - das gilt nur bei Entnahme zum
+  // Jahresende. Dieser Plan entnimmt zu Jahresbeginn, und so lag der Tipp
+  // bei 400.000 EUR und 4 % um 51 EUR im Monat zu hoch: Das Kapital
+  // schrumpfte um 640 EUR im Jahr, waehrend daneben "Kapitalerhalt" stand.
+  const maxAnnualWithdrawal = maximaleJahresentnahme(startCapital, annualReturnFraction);
   const maxMonthlyWithdrawal = maxAnnualWithdrawal / 12;
 
   const withdrawalData = useMemo(
@@ -848,7 +852,14 @@ export default function WithdrawalPlan({ beispiel = false }: { beispiel?: boolea
                       />
                       <SummaryCard
                         title="Entnahmezeitraum"
-                        value={`${Math.max(0, withdrawalData.length - 1)} Jahre`}
+                        // Die Zeilen laufen von Jahr 0 bis einschliesslich
+                        // planJahre, und schon Jahr 0 entnimmt. Das abgezogene
+                        // Jahr zaehlte eine Entnahme zu wenig: 67 bis 90 sind
+                        // 24 Entnahmen, die Gesamtentnahme daneben wies sie
+                        // auch so aus. Gezaehlt werden die Jahre, in denen
+                        // wirklich etwas entnommen wird - sonst stuenden
+                        // Aufschubjahre mit im Zeitraum.
+                        value={`${withdrawalData.filter((z) => z.withdrawal > 0).length} Jahre`}
                         subtext={`Bis Alter: ${withdrawalData[withdrawalData.length - 1]?.age ?? endAge}`}
                         icon={<Calendar className="w-5 h-5" />}
                         tone="info"

@@ -57,6 +57,24 @@ export type EntnahmeEingabe = {
   komplettentnahmeAmEnde?: boolean;
 };
 
+/**
+ * Jahresentnahme, bei der das Kapital erhalten bleibt.
+ *
+ * Steht hier und nicht auf der Seite, weil die Formel von der Reihenfolge
+ * abhaengt, die `baueEntnahmeplan` unten festlegt: erst entnehmen, dann den
+ * Rest verzinsen. Erhalten bleibt das Kapital also, wenn gilt
+ *     (K - E) * (1 + r) = K   =>   E = K * r / (1 + r)
+ * Die naheliegende Form E = K * r gilt nur bei Entnahme zum Jahresende und
+ * liegt hier zu hoch: bei 400.000 EUR und 4 % um 615 EUR im Jahr.
+ *
+ * @param kapital Startkapital in Euro.
+ * @param renditeAnteil Jahresrendite als Anteil, 4 % also 0.04.
+ */
+export function maximaleJahresentnahme(kapital: number, renditeAnteil: number): number {
+  if (!(kapital > 0) || !(renditeAnteil > 0)) return 0;
+  return (kapital * renditeAnteil) / (1 + renditeAnteil);
+}
+
 export function baueEntnahmeplan({
   startCapital,
   annualWithdrawal,
