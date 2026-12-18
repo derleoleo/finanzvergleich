@@ -126,15 +126,23 @@ Daraus folgt eine Regel, an der keine saubere Beratung vorbeikommt:
 > rechnen, nicht je Vertrag. Ein einzelner günstiger Wechsel kann einen zweiten,
 > wertvolleren Altvertrag mit ins neue Regime reißen.
 
-## Ist die Übertragung ins Altersvorsorgedepot eine Kündigung?
+## Was ist beim Wechsel förderschädlich — und was nicht?
 
-Anbieterwechsel und Übertragung des Kapitals in ein Altersvorsorgedepot sind
-**keine Kündigung**. Die Übertragung ist nach [§ 3 Nr. 55c EStG](https://www.gesetze-im-internet.de/estg/__3.html) steuerneutral.
+Entscheidend ist, wohin das Geld fließt: Der alte Vertrag kann zur direkten
+Übertragung auf einen anderen förderfähigen Vertrag auf den eigenen Namen
+gekündigt werden. Das ist keine förderschädliche Auszahlung. Den Anspruch auf
+diese Kündigung muss jeder Altersvorsorgevertrag bis zum Beginn der
+Auszahlungsphase einräumen ([§ 1 Abs. 1 Nr. 10b AltZertG](https://www.gesetze-im-internet.de/altzertg/__1.html)); die
+Übertragung ist ausdrücklich keine schädliche Verwendung ([§ 93 Abs. 2 S. 1 EStG](https://www.gesetze-im-internet.de/estg/__93.html)) und nach
+[§ 3 Nr. 55c EStG](https://www.gesetze-im-internet.de/estg/__3.html) steuerneutral.
 
-Eine **Kündigung** dagegen löst die Rückzahlung **aller** Zulagen und aller
-gesondert festgestellten Steuerermäßigungen aus ([§ 93 Abs. 1 EStG](https://www.gesetze-im-internet.de/estg/__93.html)). Bei fünfzehn
-Jahren Laufzeit sind das schnell fünfstellige Beträge. Diese Unterscheidung
-gehört in jedes Gespräch, in dem das Wort „wechseln" fällt.
+Förderschädlich ist erst die **Auszahlung des geförderten Kapitals an den
+Zulageberechtigten** außerhalb der zertifizierten Leistungsformen — die laufende
+Rente und die Rate aus dem Auszahlungsplan sind es gerade nicht. Sie löst die
+Rückzahlung der Zulagen und der gesondert festgestellten Steuerermäßigungen aus,
+soweit sie auf das ausgezahlte geförderte Kapital entfallen ([§ 93 Abs. 1 EStG](https://www.gesetze-im-internet.de/estg/__93.html)). Bei
+fünfzehn Jahren Laufzeit sind das schnell fünfstellige Beträge. Diese
+Unterscheidung gehört in jedes Gespräch, in dem das Wort „wechseln" fällt.
 
 ## In welcher Reihenfolge prüft man Regime und Produktmantel?
 
@@ -150,7 +158,10 @@ Drei Sätze, die den Unterschied machen:
    Garantiezins von 2,25 % oder mehr aus Abschlüssen bis 2011, ein garantierter
    Rentenfaktor über Marktniveau, eine Restlaufzeit unter zehn Jahren — dann ist
    ein Übertragungsverlust nicht mehr aufzuholen — oder ein gewünschter
-   Auszahlungsbeginn vor 65, den das Altersvorsorgedepot nicht zulässt.
+   Auszahlungsbeginn vor 65. Beim Altersvorsorgedepot gilt dazu [§ 1 Abs. 1 S. 1 Nr. 2a AltZertG n.F.](https://www.recht.bund.de/eli/bund/bgbl-1/2026/156 "Fassung ab Beitragsjahr 2027 – BGBl. 2026 I Nr. 156, nicht die heute geltende"):
+   Die Auszahlung beginnt grundsätzlich frühestens mit 65. Wer schon vorher eine
+   Leistung aus einem gesetzlichen Alterssicherungssystem bezieht, kann je nach
+   Vertragsbedingungen auch früher mit der Auszahlung beginnen.
 
 Für den Produktmantel spricht umgekehrt eine Restlaufzeit über fünfzehn Jahren,
 Effektivkosten über 1,5 % bei einem Garantiezins unter 1 %, und der Wunsch nach
