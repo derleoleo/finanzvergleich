@@ -126,7 +126,7 @@ Daraus folgt eine Regel, an der keine saubere Beratung vorbeikommt:
 > rechnen, nicht je Vertrag. Ein einzelner günstiger Wechsel kann einen zweiten,
 > wertvolleren Altvertrag mit ins neue Regime reißen.
 
-## Ist die Übertragung ins Altersvorsorgedepot eine Kündigung?
+## Was ist beim Wechsel förderschädlich — und was nicht?
 
 Entscheidend ist, wohin das Geld fließt: Der alte Vertrag kann zur direkten
 Übertragung auf einen anderen förderfähigen Vertrag auf den eigenen Namen
