@@ -131,11 +131,14 @@ Daraus folgt eine Regel, an der keine saubere Beratung vorbeikommt:
 Entscheidend ist, wohin das Geld fließt: Der alte Vertrag kann zur direkten
 Übertragung auf einen anderen förderfähigen Vertrag auf den eigenen Namen
 gekündigt werden. Das ist keine förderschädliche Auszahlung. Den Anspruch auf
-diese Kündigung muss jeder Altersvorsorgevertrag einräumen ([§ 1 Abs. 1 Nr. 10b AltZertG](https://www.gesetze-im-internet.de/altzertg/__1.html)); die
+diese Kündigung muss jeder Altersvorsorgevertrag bis zum Beginn der
+Auszahlungsphase einräumen ([§ 1 Abs. 1 Nr. 10b AltZertG](https://www.gesetze-im-internet.de/altzertg/__1.html)); die
 Übertragung ist ausdrücklich keine schädliche Verwendung ([§ 93 Abs. 2 S. 1 EStG](https://www.gesetze-im-internet.de/estg/__93.html)) und nach
 [§ 3 Nr. 55c EStG](https://www.gesetze-im-internet.de/estg/__3.html) steuerneutral.
 
-Förderschädlich ist erst die **Auszahlung an den Vertragspartner**. Sie löst die
+Förderschädlich ist erst die **Auszahlung des geförderten Kapitals an den
+Zulageberechtigten** außerhalb der zertifizierten Leistungsformen — die laufende
+Rente und die Rate aus dem Auszahlungsplan sind es gerade nicht. Sie löst die
 Rückzahlung der Zulagen und der gesondert festgestellten Steuerermäßigungen aus,
 soweit sie auf das ausgezahlte geförderte Kapital entfallen ([§ 93 Abs. 1 EStG](https://www.gesetze-im-internet.de/estg/__93.html)). Bei
 fünfzehn Jahren Laufzeit sind das schnell fünfstellige Beträge. Diese
