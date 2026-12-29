@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { baueEntnahmeplan } from "./entnahmeplan";
+import { baueEntnahmeplan, maximaleJahresentnahme } from "./entnahmeplan";
 
 const basis = {
   startCapital: 100_000,
@@ -178,5 +178,45 @@ describe("Entnahmeplan (F15)", () => {
     });
     expect(knapp[0].withdrawal).toBe(5_000);
     expect(knapp[0].endCapital).toBe(0);
+  });
+});
+
+describe("maximaleJahresentnahme", () => {
+  // Der Kapitalerhalt-Tipp der Seite rechnete K * r. Das gilt nur bei
+  // Entnahme zum Jahresende; dieser Plan entnimmt zu Jahresbeginn. Der Tipp
+  // lag dadurch zu hoch und das Kapital schrumpfte, waehrend daneben
+  // "Kapitalerhalt" stand.
+  it("haelt das Kapital ueber die volle Laufzeit konstant", () => {
+    const kapital = 400_000;
+    const entnahme = maximaleJahresentnahme(kapital, 0.04);
+    expect(entnahme).toBeCloseTo(15_384.62, 2);
+
+    const plan = baueEntnahmeplan({
+      startCapital: kapital,
+      annualWithdrawal: entnahme,
+      annualReturnPercent: 4,
+      startAge: 67,
+      endAge: 90,
+    });
+    // Jede Zeile steht am Jahresanfang wieder auf dem Ausgangswert.
+    for (const zeile of plan) expect(zeile.startCapital).toBe(kapital);
+    expect(plan[plan.length - 1].endCapital).toBe(kapital);
+  });
+
+  it("die alte Formel K * r zehrt das Kapital auf", () => {
+    const plan = baueEntnahmeplan({
+      startCapital: 400_000,
+      annualWithdrawal: 400_000 * 0.04,
+      annualReturnPercent: 4,
+      startAge: 67,
+      endAge: 90,
+    });
+    expect(plan[plan.length - 1].endCapital).toBeLessThan(400_000);
+  });
+
+  it("ohne Kapital oder ohne Rendite gibt es keinen Tipp", () => {
+    expect(maximaleJahresentnahme(0, 0.04)).toBe(0);
+    expect(maximaleJahresentnahme(400_000, 0)).toBe(0);
+    expect(maximaleJahresentnahme(400_000, -0.02)).toBe(0);
   });
 });
