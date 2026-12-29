@@ -132,7 +132,7 @@ export default function AVV() {
                   </tr>
                   <tr className="bg-slate-50">
                     <td className="p-2 border border-slate-200">Vercel Inc.</td>
-                    <td className="p-2 border border-slate-200">Hosting, CDN</td>
+                    <td className="p-2 border border-slate-200">Hosting, CDN, Serverless Functions</td>
                     <td className="p-2 border border-slate-200">USA / EU (Frankfurt)</td>
                   </tr>
                   <tr>

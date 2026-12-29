@@ -61,6 +61,8 @@ localStorage is only used for drafts (`fv_*_draft_v1`), `UserDefaults.ts` (`fv_u
 
 **Prices & billing:** The operator is a Kleinunternehmer (§ 19 UStG) — prices are end prices, no VAT is charged or shown. `src/utils/preise.ts` is the single source for displayed prices (Pricing + Landing); amounts must match the Stripe prices. `api/create-checkout-session.ts` only accepts the Premium price IDs (allowlist) and collects business name + billing address (invoice requirements § 14 Abs. 4 UStG). `api/stripe-webhook.ts` maps unknown price IDs to `free`, never to a paid plan. Changing legal texts that users must accept → bump `LEGAL_DOC_VERSION` in `src/utils/legalVersion.ts` (triggers re-consent).
 
+**Function region:** `vercel.json` pins `"regions": ["fra1"]`. Without it Vercel runs Serverless Functions in `iad1` (Washington) while only the CDN edge sits in Frankfurt — the functions in `api/` process personal data (`delete-account`, `stripe-webhook`, `send-feedback`, `referral`), and `src/pages/Compliance.tsx` states "EU (Frankfurt)" for Vercel. Do not remove the key, and do not add a second region: the Supabase database sits in Frankfurt too. Verify after deploying with the second segment of the `x-vercel-id` response header.
+
 **UI components** (`src/components/ui/`): Shadcn-style components (Button, Card, Input, Select, Table, etc.) — extend these rather than creating new primitives.
 
 **Language:** Comments and UI strings are in German (domain-specific financial terminology).
